@@ -50,3 +50,9 @@ Para la firma del equipo, configura las cuatro variables MPAZ_FIRMA_* descritas 
 El ZIP trae el código y los esquemas Room. Para importar un catálogo anterior hace falta el respaldo H2 o MySQL de Spring. El migrador existente está diseñado para H2 → MySQL. Para trasladar un catálogo a Supabase, conserva sus identificadores y relaciones, incluido el identificador de identidad_catalogo, y valida conteos y secuencias de identidad antes de usarlo desde Android. Haz la prueba en un esquema vacío con el arranque inicial deshabilitado (MPAZ_INICIALIZAR_CATALOGO=false) hasta verificar la copia. Los datos guardados en Room requieren acceso a la instalación original y sincronización explícita.
 
 [Documentación oficial de conexión a Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+## Despliegue HTTPS en Render
+
+Crea un Web Service con runtime Docker, la rama que contiene el Dockerfile y la raíz del repositorio como contexto. El contenedor escucha en el puerto 10000. Configura /api/catalogo/identidad como ruta de salud para comprobar también el acceso a PostgreSQL.
+
+En las variables de entorno de Render, configura SPRING_PROFILES_ACTIVE=supabase, MPAZ_SUPABASE_HOST, MPAZ_SUPABASE_USUARIO y MPAZ_SUPABASE_CLAVE. Añade el certificado descargado desde Supabase como archivo secreto supabase.crt y configura MPAZ_SUPABASE_CERT=/etc/secrets/supabase.crt. Solo el contenedor de Spring necesita esos valores. Usa la URL HTTPS que Render asigne al servicio al compilar Android.
