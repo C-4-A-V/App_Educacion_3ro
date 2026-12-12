@@ -55,8 +55,12 @@ class PistasAprendizajeTest {
         assertEquals(listOf(id), alumno.observarActividades(1, pregunta.asignaturaId).first().map { it.id })
         assertNotNull(alumno.obtenerActividad(1, id))
         assertNull(alumno.obtenerActividad(999, id))
+        val intento = alumno.enviarRespuesta(1, id, pregunta.respuestaCorrecta, 0)
+        assertTrue(intento.correcta)
+        assertEquals(intento.id, alumno.obtenerActividad(1, id)?.second?.id)
         assertEquals(1, dao.cambiarVisibilidadLocal(id, 1, pregunta.asignaturaId, 1, false))
         assertNull(alumno.obtenerActividad(1, id))
+        assertEquals(intento.id, db.intentoActividadDao().buscar(1, id)?.id)
     }
 
     @Test fun continuarRetomaPracticaIncompletaYOmiteFinalizadas() = runBlocking {

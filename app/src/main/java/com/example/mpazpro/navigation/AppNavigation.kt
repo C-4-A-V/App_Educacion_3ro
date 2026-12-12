@@ -823,9 +823,24 @@ fun AppNavigation(
                     type = NavType.LongType
                 }
             )
-        ) {
-            // Los accesos antiguos a prácticas locales vuelven a la lista de actividades compartidas.
-            LaunchedEffect(Unit) { navController.popBackStack() }
+        ) { entrada ->
+            val estudiante = estadoEstudiante.seleccionado
+            val actividadId = entrada.arguments?.getLong("actividadId") ?: -1L
+            if (!esDepuracion && estudiante != null && actividadId > 0) {
+                ResolverActividadScreen(
+                    actividadId = actividadId,
+                    estudiante = estudiante,
+                    onVolver = { navController.popBackStack() },
+                    onSiguiente = { siguienteId ->
+                        navController.navigate(Screen.ResolverActividad.crearRuta(siguienteId)) {
+                            popUpTo(entrada.destination.id) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            } else {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+            }
         }
 
         composable(
