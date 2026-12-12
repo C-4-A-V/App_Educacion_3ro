@@ -9,9 +9,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Consulta aislada para probar la autorización por curso; no habilitar para producción. */
-@Profile("sesion-prueba & !supabase")
+@Profile("(sesion-prueba & !supabase) | aula-sincronizada")
 @RestController
-@RequestMapping("/api/sesion-estudiante-prueba/actividades")
+@RequestMapping("${mpaz.aula.ruta:/api/sesion-estudiante-prueba}/actividades")
 class ActividadesSesionPruebaController {
     private final IdentidadEstudianteAulaRepository estudiantes;
     private final ActividadCompletaRepository actividades;

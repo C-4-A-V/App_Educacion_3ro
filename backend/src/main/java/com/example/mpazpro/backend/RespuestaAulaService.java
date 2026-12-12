@@ -25,6 +25,15 @@ public class RespuestaAulaService {
 
     @Transactional
     public Resultado responder(RespuestaAulaRequest datos) {
+        return registrar(datos, null);
+    }
+
+    @Transactional
+    Resultado importar(RespuestaAulaRequest datos, long fechaOriginal) {
+        return registrar(datos, fechaOriginal);
+    }
+
+    private Resultado registrar(RespuestaAulaRequest datos, Long fechaOriginal) {
         validarToken(datos.estudianteToken());
         ActividadCompleta actividad = actividades.buscarParaRespuesta(datos.actividadId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -46,9 +55,10 @@ public class RespuestaAulaService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "No se puede registrar este intento");
         boolean correcta = datos.respuestaElegida().equals(actividad.getRespuestaCorrecta());
         boolean finalizada = correcta || datos.numero().equals(actividad.getMaxIntentos());
-        var intento = intentos.save(new IntentoAula(datos.estudianteToken(), actividad, datos.numero(),
-            datos.respuestaElegida(), correcta, finalizada));
-        return resultado(intento, actividad);
+        var intento = new IntentoAula(datos.estudianteToken(), actividad, datos.numero(),
+            datos.respuestaElegida(), correcta, finalizada);
+        if (fechaOriginal != null) intento.conservarFechaOriginal(fechaOriginal);
+        return resultado(intentos.save(intento), actividad);
     }
 
     @Transactional(readOnly = true)

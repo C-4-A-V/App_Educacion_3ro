@@ -264,8 +264,15 @@ fun AppNavigation(
                     ) {
                         launchSingleTop = true
                     }
-                }
+                },
+                onIngresarAula = if (com.example.mpazpro.BuildConfig.AULA_EN_LINEA && !esDepuracion) {
+                    { navController.navigate(Screen.AulaEnLinea.route) { launchSingleTop = true } }
+                } else null
             )
+        }
+
+        composable(Screen.AulaEnLinea.route) {
+            com.example.mpazpro.ui.screens.AulaEnLineaScreen(onVolver = { navController.popBackStack() })
         }
 
         composable(Screen.LoginDocente.route) {

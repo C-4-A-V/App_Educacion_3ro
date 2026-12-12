@@ -21,7 +21,7 @@ Para firmar con un almacén de claves (keystore) personalizado en un entorno de 
 - `MPAZ_FIRMA_CLAVE`: contraseña del alias.
 
 ### Dirección del Servidor de Producción (HTTPS)
-Para especificar la dirección HTTPS de producción durante la compilación Release:
+El APK de release usa `https://mpaz-pro.onrender.com/` por defecto. Para elegir otro servidor HTTPS, usa `mpazServidorUrl` durante la compilación.
 
 ```bash
 ./gradlew assembleRelease -PmpazServidorUrl=https://servidor-produccion.ejemplo.cl/
