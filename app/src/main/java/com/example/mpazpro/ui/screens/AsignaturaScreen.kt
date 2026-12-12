@@ -166,7 +166,7 @@ fun AsignaturaScreen(
             estado.mensaje == null &&
             estado.actividades.isEmpty() &&
             estado.actividadesCompartidas.isEmpty() &&
-            !estado.cargandoCompartidas && !estado.errorCompartidas && !estado.aulaNoDisponible
+            !estado.cargandoCompartidas && !estado.errorCompartidas
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Card(
@@ -183,7 +183,7 @@ fun AsignaturaScreen(
                         )
 
                         Text(
-                            text = "Aquí aparecerán las actividades que tu docente prepare para esta asignatura."
+                            text = "Aquí aparecerán las actividades que tu docente habilite para esta asignatura."
                         )
                     }
                 }
@@ -192,11 +192,6 @@ fun AsignaturaScreen(
 
         if (estado.cargandoCompartidas) {
             item(span = { GridItemSpan(maxLineSpan) }) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        }
-        if (estado.aulaNoDisponible) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text("Las preguntas compartidas no están disponibles en esta versión.")
-            }
         }
         if (estado.errorCompartidas) {
             item(span = { GridItemSpan(maxLineSpan) }) {

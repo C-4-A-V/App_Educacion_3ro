@@ -162,6 +162,27 @@ class ActividadesDocenteViewModel(
         }
     }
 
+    fun cambiarVisibilidadLocal(actividadId: Long, visible: Boolean) {
+        val actual = contexto ?: return
+        viewModelScope.launch {
+            try {
+                check(database.actividadDao().cambiarVisibilidadLocal(
+                    actividadId, actual.first, actual.second, actual.third, visible
+                ) == 1)
+                if (contexto == actual) _uiState.update {
+                    it.copy(avisoPublicacion = if (visible) "Disponible para los alumnos de este curso en este dispositivo."
+                        else "Pregunta oculta para los alumnos en este dispositivo.")
+                }
+            } catch (cancelacion: CancellationException) {
+                throw cancelacion
+            } catch (_: Exception) {
+                if (contexto == actual) _uiState.update {
+                    it.copy(avisoPublicacion = "No se pudo cambiar la visibilidad de la pregunta.")
+                }
+            }
+        }
+    }
+
     fun compartirSeleccionActual(ids: Set<Long>, alTerminar: () -> Unit) {
         val actual = contexto ?: return
         val estado = _uiState.value

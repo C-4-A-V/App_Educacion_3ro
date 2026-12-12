@@ -42,6 +42,23 @@ class PistasAprendizajeTest {
         assertEquals("Dibuja la situación.", repo.obtenerActividad(1, practica)!!.first.pista)
     }
 
+    @Test fun alumnoSoloVePreguntasHabilitadasDeSuCurso() = runBlocking {
+        val pregunta = BancoActividades.entidades(1).first()
+        val dao = db.actividadDao()
+        val id = dao.insertar(pregunta)
+        val alumno = ActividadEstudianteRepository(db, soloVisibles = true)
+
+        assertTrue(alumno.observarActividades(1, pregunta.asignaturaId).first().isEmpty())
+        assertNull(alumno.obtenerActividad(1, id))
+        assertEquals(0, dao.cambiarVisibilidadLocal(id, 1, pregunta.asignaturaId, 2, true))
+        assertEquals(1, dao.cambiarVisibilidadLocal(id, 1, pregunta.asignaturaId, 1, true))
+        assertEquals(listOf(id), alumno.observarActividades(1, pregunta.asignaturaId).first().map { it.id })
+        assertNotNull(alumno.obtenerActividad(1, id))
+        assertNull(alumno.obtenerActividad(999, id))
+        assertEquals(1, dao.cambiarVisibilidadLocal(id, 1, pregunta.asignaturaId, 1, false))
+        assertNull(alumno.obtenerActividad(1, id))
+    }
+
     @Test fun continuarRetomaPracticaIncompletaYOmiteFinalizadas() = runBlocking {
         val pregunta = BancoActividades.entidades(1).first()
         val primera = db.actividadDao().insertar(pregunta.copy(creadaEn = 10))
@@ -83,7 +100,7 @@ class PistasAprendizajeTest {
             sqlite.version = 7
         }
         val migrada = Room.databaseBuilder(context, MpazDatabase::class.java, nombre)
-            .addMigrations(MpazDatabase.MIGRATION_7_8, MpazDatabase.MIGRATION_8_9, MpazDatabase.MIGRATION_9_10, MpazDatabase.MIGRATION_10_11, MpazDatabase.MIGRATION_11_12, MpazDatabase.MIGRATION_12_13, MpazDatabase.MIGRATION_13_14, MpazDatabase.MIGRATION_14_15, MpazDatabase.MIGRATION_15_16, MpazDatabase.MIGRATION_16_17).build()
+            .addMigrations(MpazDatabase.MIGRATION_7_8, MpazDatabase.MIGRATION_8_9, MpazDatabase.MIGRATION_9_10, MpazDatabase.MIGRATION_10_11, MpazDatabase.MIGRATION_11_12, MpazDatabase.MIGRATION_12_13, MpazDatabase.MIGRATION_13_14, MpazDatabase.MIGRATION_14_15, MpazDatabase.MIGRATION_15_16, MpazDatabase.MIGRATION_16_17, MpazDatabase.MIGRATION_17_18).build()
         try {
             val actividad = migrada.actividadDao().buscarPorId(1)!!
             assertEquals(PistasIniciales.paraPregunta(pregunta.titulo, pregunta.asignatura.id), actividad.pista)

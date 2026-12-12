@@ -18,7 +18,8 @@ class ResolverActividadViewModel(
 ) : AndroidViewModel(application) {
 
     private val repository = ActividadEstudianteRepository(
-        MpazDatabase.obtenerInstancia(application)
+        MpazDatabase.obtenerInstancia(application),
+        soloVisibles = !com.example.mpazpro.BuildConfig.DEBUG
     )
 
     private val _uiState = MutableStateFlow(

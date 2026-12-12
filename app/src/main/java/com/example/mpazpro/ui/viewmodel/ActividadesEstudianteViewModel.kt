@@ -24,7 +24,7 @@ class ActividadesEstudianteViewModel(
 ) : AndroidViewModel(application) {
 
     private val database = MpazDatabase.obtenerInstancia(application)
-    private val repository = ActividadEstudianteRepository(database)
+    private val repository = ActividadEstudianteRepository(database, soloVisibles = true)
     private val aula = AulaEstudianteRepository(
         database, ServicioActividadesServidor.api, ServicioAulaActividades.api,
         PreferenciasAulaEstudiante(application)
@@ -52,13 +52,20 @@ class ActividadesEstudianteViewModel(
         observacionJob?.cancel()
         consultaAulaJob?.cancel()
         contexto = nuevoContexto
-        _uiState.value = ActividadesEstudianteUiState(aulaNoDisponible = !esDepuracion)
+        _uiState.value = ActividadesEstudianteUiState()
         if (esDepuracion) actualizarCompartidas()
 
         observacionJob = viewModelScope.launch {
             try {
-                // Las actividades locales se conservan, pero solo se ofrecen las compartidas.
-                _uiState.update { it.copy(actividades = emptyList(), cargando = false, mensaje = null) }
+                if (esDepuracion) {
+                    _uiState.update { it.copy(cargando = false, mensaje = null) }
+                } else {
+                    launch {
+                        repository.observarActividades(estudianteId, asignaturaId).collect { visibles ->
+                            _uiState.update { it.copy(actividades = visibles, cargando = false, mensaje = null) }
+                        }
+                    }
+                }
 
                 launch {
                     repository.observarProgresoAsignatura(

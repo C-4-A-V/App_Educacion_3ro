@@ -119,7 +119,7 @@ class AccesoEstudianteViewModel(
             try {
                 combine(
                     repository.observarProgreso(estudianteId),
-                    database.actividadDao().observarParaContinuar(estudianteId),
+                    database.actividadDao().observarParaContinuar(estudianteId, soloVisibles = !com.example.mpazpro.BuildConfig.DEBUG),
                     preferencias.observar(estudianteId),
                     database.mensajeDocenteDao().observar(estudianteId)
                 ) { progreso, pendiente, ajustes, mensajes ->

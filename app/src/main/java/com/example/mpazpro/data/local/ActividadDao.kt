@@ -21,12 +21,24 @@ interface ActividadDao {
     @Query("SELECT id FROM actividades WHERE cursoId = :cursoId AND asignaturaId = :asignaturaId AND titulo = :titulo LIMIT 1")
     suspend fun buscarPredeterminada(cursoId: Long, asignaturaId: String, titulo: String): Long?
 
+    @Query("""
+        UPDATE actividades SET visibleEnDispositivo = :visible
+        WHERE id = :actividadId AND cursoId = :cursoId AND asignaturaId = :asignaturaId
+          AND cursoId IN (SELECT id FROM cursos WHERE docenteId = :docenteId)
+          AND NOT EXISTS (SELECT 1 FROM actividades_retiradas r WHERE r.actividadId = :actividadId)
+    """)
+    suspend fun cambiarVisibilidadLocal(
+        actividadId: Long, cursoId: Long, asignaturaId: String, docenteId: Long, visible: Boolean
+    ): Int
+
     // Continúa en el orden del listado y luego retoma las pendientes anteriores.
     @Query("""
         SELECT a.id FROM estudiantes e
         INNER JOIN actividades actual ON actual.id = :actividadId AND actual.cursoId = e.cursoId
         INNER JOIN actividades a ON a.cursoId = actual.cursoId AND a.asignaturaId = actual.asignaturaId
         WHERE e.id = :estudianteId AND a.id != actual.id
+          AND (:soloVisibles = 0 OR (a.visibleEnDispositivo = 1 AND
+              NOT EXISTS (SELECT 1 FROM actividades_retiradas r WHERE r.actividadId = a.id)))
         AND NOT EXISTS (
             SELECT 1 FROM intentos_actividad i
             WHERE i.estudianteId = e.id AND i.actividadId = a.id AND i.finalizada = 1
@@ -36,7 +48,7 @@ interface ActividadDao {
             a.creadaEn DESC, a.id DESC
         LIMIT 1
     """)
-    suspend fun buscarSiguientePendiente(estudianteId: Long, actividadId: Long): Long?
+    suspend fun buscarSiguientePendiente(estudianteId: Long, actividadId: Long, soloVisibles: Boolean = false): Long?
 
     @Query("""
         UPDATE actividades SET pista = :pista WHERE id = :actividadId
@@ -48,6 +60,8 @@ interface ActividadDao {
         SELECT a.id, a.asignaturaId, a.titulo
         FROM actividades a INNER JOIN estudiantes e ON e.cursoId = a.cursoId
         WHERE e.id = :estudianteId
+          AND (:soloVisibles = 0 OR (a.visibleEnDispositivo = 1 AND
+              NOT EXISTS (SELECT 1 FROM actividades_retiradas r WHERE r.actividadId = a.id)))
         AND NOT EXISTS (SELECT 1 FROM intentos_actividad fin
             WHERE fin.estudianteId = e.id AND fin.actividadId = a.id AND fin.finalizada = 1)
         ORDER BY
@@ -61,7 +75,7 @@ interface ActividadDao {
             a.creadaEn DESC, a.id DESC
         LIMIT 1
     """)
-    fun observarParaContinuar(estudianteId: Long): Flow<com.example.mpazpro.model.ActividadParaContinuar?>
+    fun observarParaContinuar(estudianteId: Long, soloVisibles: Boolean = false): Flow<com.example.mpazpro.model.ActividadParaContinuar?>
 
     @androidx.room.Update
     suspend fun actualizar(actividad: ActividadEntity): Int
@@ -130,12 +144,15 @@ interface ActividadDao {
             AND i.numero = (SELECT MAX(ultimo.numero) FROM intentos_actividad ultimo WHERE ultimo.estudianteId = e.id AND ultimo.actividadId = a.id)
         WHERE e.id = :estudianteId
           AND a.asignaturaId = :asignaturaId
+          AND (:soloVisibles = 0 OR (a.visibleEnDispositivo = 1 AND
+              NOT EXISTS (SELECT 1 FROM actividades_retiradas r WHERE r.actividadId = a.id)))
         ORDER BY a.creadaEn DESC, a.id DESC
         """
     )
     fun observarParaEstudiante(
         estudianteId: Long,
-        asignaturaId: String
+        asignaturaId: String,
+        soloVisibles: Boolean = false
     ): Flow<List<ActividadEstudianteResumen>>
 
     @Query(
@@ -156,12 +173,15 @@ interface ActividadDao {
         INNER JOIN estudiantes e ON e.cursoId = a.cursoId
         WHERE a.id = :actividadId
           AND e.id = :estudianteId
+          AND (:soloVisibles = 0 OR (a.visibleEnDispositivo = 1 AND
+              NOT EXISTS (SELECT 1 FROM actividades_retiradas r WHERE r.actividadId = a.id)))
         LIMIT 1
         """
     )
     suspend fun buscarParaResolver(
         actividadId: Long,
-        estudianteId: Long
+        estudianteId: Long,
+        soloVisibles: Boolean = false
     ): ActividadParaResolver?
 
     @Query(
@@ -171,12 +191,15 @@ interface ActividadDao {
         INNER JOIN estudiantes e ON e.cursoId = a.cursoId
         WHERE a.id = :actividadId
           AND e.id = :estudianteId
+          AND (:soloVisibles = 0 OR (a.visibleEnDispositivo = 1 AND
+              NOT EXISTS (SELECT 1 FROM actividades_retiradas r WHERE r.actividadId = a.id)))
         LIMIT 1
         """
     )
     suspend fun buscarParaEvaluar(
         actividadId: Long,
-        estudianteId: Long
+        estudianteId: Long,
+        soloVisibles: Boolean = false
     ): ActividadEntity?
 
     @Query(
