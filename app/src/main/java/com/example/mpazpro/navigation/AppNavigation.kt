@@ -671,7 +671,7 @@ fun AppNavigation(
                     estudiante = estudiante,
                     progreso = estadoEstudiante.progreso,
                     mensaje = estadoEstudiante.mensaje,
-                    paraContinuar = null,
+                    paraContinuar = estadoEstudiante.paraContinuar.takeUnless { esDepuracion },
                     mensajesDocente = estadoEstudiante.mensajesDocente,
                     onLeerMensaje = accesoEstudianteViewModel::marcarMensajeLeido,
                     onAbrirPerfil = {

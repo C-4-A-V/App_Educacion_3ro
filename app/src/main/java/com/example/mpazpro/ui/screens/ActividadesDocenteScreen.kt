@@ -412,7 +412,7 @@ fun ActividadesDocenteScreen(
             if (!soloResultados) {
                 item {
                     if (!estado.publicacionDisponible) {
-                        Text("Compartir preguntas está disponible en la versión de prueba.")
+                        Text("En cada pregunta, usa «Mostrar a alumnos en este dispositivo».")
                     } else if (!estado.cursoVinculado) {
                         Text("Para compartir preguntas, vuelve a Actividades, elige «Vincular curso» y conecta este curso.")
                     }
