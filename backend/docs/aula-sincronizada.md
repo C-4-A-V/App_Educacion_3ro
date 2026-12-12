@@ -1,6 +1,6 @@
 # Aula en línea y traslado del historial
 
-El APK de release incluye por defecto el acceso «Ingresar al aula en línea». Al compilar, indica la URL del backend mediante `-PmpazServidorUrl=https://mpaz-pro.onrender.com/`. Ambos teléfonos deben usar la misma URL HTTPS de Spring y el código personal del mismo alumno. La app recupera los intentos desde PostgreSQL cada vez que abre una pregunta. Si otro teléfono respondió al mismo tiempo, vuelve a consultar el estado confirmado.
+El APK de release incluye por defecto el acceso «Ingresar al aula en línea» y se conecta a `https://mpaz-pro.onrender.com/`. Ambos teléfonos deben usar la misma URL HTTPS de Spring y el código personal del mismo alumno. La app recupera los intentos desde PostgreSQL cada vez que abre una pregunta. Si otro teléfono respondió al mismo tiempo, vuelve a consultar el estado confirmado.
 
 ## Habilitación
 

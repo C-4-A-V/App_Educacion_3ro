@@ -46,7 +46,7 @@ android {
         }
         release {
             val urlServidor = providers.gradleProperty("mpazServidorUrl")
-                .orElse("https://servidor-no-configurado.invalid/").get()
+                .orElse("https://mpaz-pro.onrender.com/").get()
             val uriServidor = URI(urlServidor)
             require(uriServidor.scheme == "https" && !uriServidor.host.isNullOrBlank() &&
                 uriServidor.userInfo == null && uriServidor.query == null && uriServidor.fragment == null &&

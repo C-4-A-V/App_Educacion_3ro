@@ -129,7 +129,8 @@ Para compilar el archivo APK de versión de producción (Release) firmado y list
 El APK firmado se generará en:
 `app/build/outputs/apk/release/app-release.apk`
 
-Si deseas especificar una dirección URL HTTPS de servidor backend de producción diferente durante la compilación:
+El APK de release usa `https://mpaz-pro.onrender.com/` por defecto. Puedes elegir otro servidor HTTPS durante la compilación.
+
 ```bash
 ./gradlew assembleRelease -PmpazServidorUrl=https://tu-servidor-produccion.com/
 ```
