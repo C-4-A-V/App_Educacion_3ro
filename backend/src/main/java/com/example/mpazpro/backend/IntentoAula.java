@@ -22,7 +22,11 @@ public class IntentoAula {
     @Column(nullable = false)
     private boolean finalizada;
 
+    private Long fechaOriginal;
+
     protected IntentoAula() {}
+
+    void conservarFechaOriginal(Long fecha) { fechaOriginal = fecha; }
 
     IntentoAula(String estudianteToken, ActividadCompleta actividad, int numero,
                 int respuestaElegida, boolean correcta, boolean finalizada) {

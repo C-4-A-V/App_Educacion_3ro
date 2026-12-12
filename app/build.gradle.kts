@@ -19,6 +19,8 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        val aulaEnLinea = providers.gradleProperty("mpazAulaEnLinea").orNull == "true"
+        buildConfigField("boolean", "AULA_EN_LINEA", aulaEnLinea.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

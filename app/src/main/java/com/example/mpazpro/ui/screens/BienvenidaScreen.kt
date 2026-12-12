@@ -22,7 +22,8 @@ import com.example.mpazpro.ui.theme.AventuraTheme
 fun BienvenidaScreen(
     onIngresarDocente: () -> Unit,
     onIngresarEstudiante: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onIngresarAula: (() -> Unit)? = null
 ) {
     AventuraTheme {
         FondoAventura(modifier.fillMaxSize()) {
@@ -70,6 +71,11 @@ fun BienvenidaScreen(
                     texto = MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = onIngresarDocente
                 )
+                onIngresarAula?.let {
+                    OutlinedButton(onClick = it, modifier = Modifier.fillMaxWidth()) {
+                        Text("Ingresar al aula en línea")
+                    }
+                }
                 Text("Cada pequeño paso es un gran descubrimiento.",
                     style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
