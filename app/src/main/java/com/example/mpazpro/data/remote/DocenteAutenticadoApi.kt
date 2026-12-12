@@ -17,10 +17,10 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-data class CredencialesDocenteRemoto(val correo: String, val clave: String) {
+data class CredencialesDocenteRemoto(val correo: String, val clave: String, @Transient val nombre: String? = null) {
     override fun toString(): String = "CredencialesDocenteRemoto([oculto])"
 }
-data class PerfilDocenteRemoto(val id: Long, val correo: String)
+data class PerfilDocenteRemoto(val id: Long, val correo: String, val usuario: String? = null, val nombre: String? = null)
 data class CursoDocenteRemoto(val id: Long, val nombre: String)
 data class CrearCursoDocenteRemoto(val seccion: String)
 data class RegistroEstudianteRemoto(val rut: String, val pin: String) {
@@ -73,6 +73,7 @@ class ClienteDocenteAutenticado(baseUrl: String) {
         }
         .retryOnConnectionFailure(false)
         .addInterceptor { cadena ->
+            impedirSpringDuranteTransicion()
             val respuesta = cadena.proceed(cadena.request())
             if (respuesta.code == 401) cookies.limpiar()
             respuesta

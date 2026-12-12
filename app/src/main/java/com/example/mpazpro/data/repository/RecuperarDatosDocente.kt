@@ -29,6 +29,15 @@ class RecuperarDatosDocente(
             check(porServidor == null || porServidor.docenteLocalId == local.id) { "La cuenta ya tiene otra asociación" }
             check(porLocal == null || porLocal == porServidor) { "Los datos ya están asociados a otra cuenta" }
             if (porServidor == null) dao.insertar(IdentidadDocenteEntity(catalogoId, sesion.id, local.id))
+            sesion.usuario?.let { usuario ->
+                check(UUID.fromString(usuario).toString()==usuario)
+                val identidades=base.identidadSupabaseDao()
+                val anterior=identidades.buscar(catalogoId,usuario)
+                if (anterior==null) {
+                    check(identidades.buscarPorLocal(catalogoId,local.id)==null)
+                    identidades.insertar(com.example.mpazpro.data.local.IdentidadSupabaseEntity(catalogoId,usuario,sesion.id,local.id))
+                } else check(anterior.docenteLocalId==local.id && anterior.docenteServidorId==sesion.id)
+            }
             local.id
         }
     }

@@ -56,7 +56,8 @@ internal open class ClienteSesionAula(private val baseUrl: String) {
     }
     private val api: ApiSesionAula by lazy {
         Retrofit.Builder().baseUrl(baseUrl)
-            .client(OkHttpClient.Builder().cookieJar(cookies).build())
+            .client(OkHttpClient.Builder().cookieJar(cookies)
+                .addInterceptor { cadena -> impedirSpringDuranteTransicion(); cadena.proceed(cadena.request()) }.build())
             .addConverterFactory(GsonConverterFactory.create()).build().create(ApiSesionAula::class.java)
     }
     @Volatile private var estudianteActual: Long? = null

@@ -21,14 +21,23 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ActividadCopiaEntity::class,
         IdentidadDocenteEntity::class,
         VinculoCursoAutenticadoEntity::class,
-        CreacionCursoPendienteEntity::class
+        CreacionCursoPendienteEntity::class,
+        EnvioSupabaseEntity::class,
+        IdentidadSupabaseEntity::class,
+        AltaEstudiantePendiente::class
     ],
-    version = 18,
+    version = 20,
     exportSchema = true
 )
 abstract class MpazDatabase : RoomDatabase() {
 
     abstract fun docenteDao(): DocenteDao
+
+    abstract fun altaEstudiantePendienteDao(): AltaEstudiantePendienteDao
+
+    abstract fun envioSupabaseDao(): EnvioSupabaseDao
+
+    abstract fun identidadSupabaseDao(): IdentidadSupabaseDao
 
     abstract fun identidadDocenteDao(): IdentidadDocenteDao
 
@@ -346,6 +355,38 @@ abstract class MpazDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""CREATE TABLE IF NOT EXISTS envios_supabase (
+                    catalogoId TEXT NOT NULL, estudianteId TEXT NOT NULL,
+                    actividadId INTEGER NOT NULL, numero INTEGER NOT NULL, respuesta INTEGER NOT NULL,
+                    operacion TEXT NOT NULL, confirmado INTEGER NOT NULL, resultadoJson TEXT,
+                    PRIMARY KEY(catalogoId, estudianteId, actividadId, numero)
+                )""")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_envios_supabase_operacion ON envios_supabase(operacion)")
+                db.execSQL("""CREATE TABLE IF NOT EXISTS identidades_supabase (
+                    catalogoId TEXT NOT NULL, usuarioUuid TEXT NOT NULL,
+                    docenteServidorId INTEGER NOT NULL, docenteLocalId INTEGER NOT NULL,
+                    PRIMARY KEY(catalogoId, usuarioUuid),
+                    FOREIGN KEY(docenteLocalId) REFERENCES docentes(id) ON UPDATE NO ACTION ON DELETE RESTRICT
+                )""")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_identidades_supabase_catalogoId_docenteLocalId ON identidades_supabase(catalogoId,docenteLocalId)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_identidades_supabase_catalogoId_docenteServidorId ON identidades_supabase(catalogoId,docenteServidorId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_identidades_supabase_docenteLocalId ON identidades_supabase(docenteLocalId)")
+            }
+        }
+
+        val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""CREATE TABLE IF NOT EXISTS altas_estudiante_supabase (
+                    estudianteId INTEGER NOT NULL PRIMARY KEY, operacion TEXT NOT NULL,
+                    catalogoId TEXT, usuarioUuid TEXT, cursoServidorId INTEGER, estudianteServidorId TEXT,
+                    FOREIGN KEY(estudianteId) REFERENCES estudiantes(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                )""")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_altas_estudiante_supabase_operacion ON altas_estudiante_supabase(operacion)")
+            }
+        }
+
         fun obtenerInstancia(context: Context): MpazDatabase {
             return instancia ?: synchronized(this) {
                 instancia ?: Room.databaseBuilder(
@@ -371,6 +412,8 @@ abstract class MpazDatabase : RoomDatabase() {
                         MIGRATION_15_16,
                         MIGRATION_16_17,
                         MIGRATION_17_18,
+                        MIGRATION_18_19,
+                        MIGRATION_19_20,
                     )
                     .build()
                     .also { instancia = it }

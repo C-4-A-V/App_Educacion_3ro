@@ -1,4 +1,5 @@
 import java.net.URI
+import java.util.Base64
 
 plugins {
     alias(libs.plugins.android.application)
@@ -8,6 +9,25 @@ plugins {
 
 val servidorUrl = providers.gradleProperty("mpazServidorUrl")
     .orElse("https://mpaz-pro.onrender.com/").get()
+
+// Transición interna de infraestructura, sin selector de modos para el usuario.
+// Se activa SOLO al configurar ambas propiedades y ensayar las migraciones.
+val supabaseUrl = providers.gradleProperty("mpazSupabaseUrl").orElse("").get()
+val supabaseClave = providers.gradleProperty("mpazSupabaseClavePublica").orElse("").get()
+require(supabaseUrl.isBlank() == supabaseClave.isBlank()) {
+    "Configura URL y clave pública de Supabase juntas. Nunca uses una clave secreta."
+}
+if (supabaseUrl.isNotBlank()) {
+    val uri = URI(supabaseUrl)
+    require(uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null &&
+        uri.query == null && uri.fragment == null && uri.path == "/")
+    require(supabaseClave.matches(Regex("[A-Za-z0-9_.-]+")) && !supabaseClave.startsWith("sb_secret_"))
+    if (!supabaseClave.startsWith("sb_publishable_")) {
+        val partes = supabaseClave.split('.')
+        require(partes.size == 3 && String(Base64.getUrlDecoder().decode(partes[1]))
+            .contains(Regex("\"role\"\\s*:\\s*\"anon\""))) { "Solo publishable/anon, nunca service_role" }
+    }
+}
 
 fun validarServidor(url: String, permitirLocal: Boolean = false): String {
     val uri = URI(url)
@@ -32,6 +52,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_CLAVE_PUBLICA", "\"$supabaseClave\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

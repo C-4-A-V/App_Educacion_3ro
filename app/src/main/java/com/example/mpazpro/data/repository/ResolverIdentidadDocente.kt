@@ -37,6 +37,8 @@ class ResolverIdentidadDocente(
                 val correo = sesion.correo.trim().lowercase(Locale.ROOT)
                 val existente = docenteDao.buscarPorCorreo(correo)
                 if (existente != null) {
+                    // La nueva infraestructura requiere recuperación explícita; no reclamar por correo.
+                    if (sesion.usuario != null) throw RecuperacionDocenteNecesaria()
                     val claveValida = claveIngresada != null &&
                         PasswordHasher.verificar(claveIngresada, existente.claveHash, existente.claveSalt, existente.claveIteraciones)
                     if (!claveValida) {
@@ -45,11 +47,22 @@ class ResolverIdentidadDocente(
                     identidadDao.insertar(IdentidadDocenteEntity(catalogoId, sesion.id, existente.id))
                     existente
                 } else {
-                    val id = docenteDao.insertar(DocenteEntity.soporteRemoto(correo))
+                    val id = docenteDao.insertar(DocenteEntity.soporteRemoto(correo).let {
+                        if (sesion.usuario != null && !sesion.nombre.isNullOrBlank()) it.copy(nombre=sesion.nombre) else it
+                    })
                     check(id > 0) { "No se pudo crear el perfil de apoyo" }
                     identidadDao.insertar(IdentidadDocenteEntity(catalogoId, sesion.id, id))
                     requireNotNull(docenteDao.observarPorId(id).first())
                 }
+            }
+            sesion.usuario?.let { usuario ->
+                check(UUID.fromString(usuario).toString()==usuario)
+                val dao=base.identidadSupabaseDao()
+                val anterior=dao.buscar(catalogoId,usuario)
+                if (anterior == null) {
+                    check(dao.buscarPorLocal(catalogoId,local.id)==null)
+                    dao.insertar(com.example.mpazpro.data.local.IdentidadSupabaseEntity(catalogoId,usuario,sesion.id,local.id))
+                } else check(anterior.docenteLocalId==local.id && anterior.docenteServidorId==sesion.id)
             }
             DocenteSesion(local.id, local.nombre, local.correo)
         }

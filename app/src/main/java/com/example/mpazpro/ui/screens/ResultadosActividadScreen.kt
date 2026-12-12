@@ -6,6 +6,16 @@ import com.example.mpazpro.ui.theme.EncabezadoDocente
 import com.example.mpazpro.ui.components.BotonVolver
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,6 +43,33 @@ fun ResultadosActividadScreen(
     DocenteTheme {
     val estado by resultadosViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val alcance = rememberCoroutineScope()
+    var mensajeRespaldo by remember(actividadId, docenteId) { mutableStateOf<String?>(null) }
+    var guardandoRespaldo by remember(actividadId, docenteId) { mutableStateOf(false) }
+    val guardarRespaldo = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            guardandoRespaldo = true
+            alcance.launch {
+                try {
+                    val json = resultadosViewModel.generarRespaldoLocal(actividadId, docenteId)
+                    withContext(Dispatchers.IO) {
+                        checkNotNull(context.contentResolver.openOutputStream(uri)).use {
+                            it.write(json.toByteArray(Charsets.UTF_8))
+                        }
+                    }
+                    mensajeRespaldo = "Respaldo guardado."
+                } catch (cancelacion: CancellationException) {
+                    throw cancelacion
+                } catch (_: Exception) {
+                    mensajeRespaldo = "No se pudo guardar el respaldo."
+                } finally {
+                    guardandoRespaldo = false
+                }
+            }
+        }
+    }
 
     LaunchedEffect(actividadId, docenteId) {
         resultadosViewModel.cargar(
@@ -173,6 +210,18 @@ fun ResultadosActividadScreen(
                     ) {
                         Text("Exportar reporte JSON")
                     }
+
+                    OutlinedButton(
+                        onClick = {
+                            mensajeRespaldo = null
+                            guardarRespaldo.launch("MPAZ-actividad-$actividadId.json")
+                        },
+                        enabled = !guardandoRespaldo && !estado.cargando && estado.actividad != null && estado.mensaje == null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Guardar historial de intentos")
+                    }
+                    mensajeRespaldo?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
             }
         }

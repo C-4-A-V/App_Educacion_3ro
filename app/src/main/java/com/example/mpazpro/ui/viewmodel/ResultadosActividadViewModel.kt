@@ -2,6 +2,7 @@ package com.example.mpazpro.ui.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.room.withTransaction
 import androidx.lifecycle.viewModelScope
 import com.example.mpazpro.data.local.MpazDatabase
 import com.example.mpazpro.model.ResultadosActividadUiState
@@ -130,6 +131,46 @@ class ResultadosActividadViewModel(
                 }
             }
         }
+    }
+
+    suspend fun generarRespaldoLocal(actividadId: Long, docenteId: Long): String {
+        val (actividad, historial) = database.withTransaction {
+            val actividad = requireNotNull(actividadDao.buscarPorIdYDocente(actividadId, docenteId))
+            actividad to intentoDao.listarHistorialDocente(actividadId, docenteId)
+        }
+        return JSONObject().apply {
+            put("formato", "mpazpro-respaldo-actividad")
+            put("version", 1)
+            put("docenteLocalId", docenteId)
+            put("cursoLocalId", actividad.cursoId)
+            put("actividad", JSONObject().apply {
+                put("idLocal", actividad.id)
+                put("asignaturaId", actividad.asignaturaId)
+                put("titulo", actividad.titulo)
+                put("instrucciones", actividad.instrucciones)
+                put("pregunta", actividad.pregunta)
+                put("alternativas", JSONArray(listOf(actividad.alternativaA, actividad.alternativaB,
+                    actividad.alternativaC, actividad.alternativaD)))
+                put("respuestaCorrecta", actividad.respuestaCorrecta)
+                put("maxIntentos", actividad.maxIntentos)
+                put("explicacion", actividad.explicacion)
+                put("pista", actividad.pista)
+            })
+            put("intentos", JSONArray().apply {
+                historial.forEach { intento ->
+                    put(JSONObject().apply {
+                        put("idLocal", intento.id)
+                        put("estudianteLocalId", intento.estudianteId)
+                        put("numero", intento.numero)
+                        put("respuestaElegida", intento.respuestaElegida)
+                        put("respuestaCorrecta", intento.respuestaCorrecta)
+                        put("correcta", intento.correcta)
+                        put("finalizada", intento.finalizada)
+                        put("creadaEn", intento.creadaEn)
+                    })
+                }
+            })
+        }.toString(2)
     }
 
     fun generarReporteJson(): String {

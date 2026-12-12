@@ -16,5 +16,6 @@ data class RegistroDocenteUiState(
     val intentoValidar: Boolean = false,
     val guardando: Boolean = false,
     val registrado: Boolean = false,
+    val requiereConfirmacionCorreo: Boolean = false,
     val mensaje: String? = null
 )

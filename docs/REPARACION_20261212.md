@@ -1,5 +1,9 @@
 # Reparación verificada — 12 de diciembre de 2026
 
+## Incremento Supabase recibido
+
+Se incorporaron selectivamente el cliente directo de ensayo, la migración Room 18→19, una cola local de respuestas y un contrato SQL candidato. El paquete indica que sus pruebas anteriores incluyeron SQL y clientes simulados; esos resultados son históricos y no prueban conexión alojada. El acceso estudiantil, la conciliación offline y los resultados todavía no están conectados de extremo a extremo. El SQL no se ha aplicado a producción y se conserva el TOML local.
+
 ## Continuación posterior
 
 - Nueva consulta: `master` sigue en `ee7cc90da472105a0d56d589a7451dfd262ff224`. La comparación en GitHub respecto a `e1d7bd2` muestra un aula sincronizada, cambios de resultados y backend, pruebas y herramientas de importación; no se han integrado ni evaluado completamente contra los cambios locales.

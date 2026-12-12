@@ -37,6 +37,7 @@ interface ActividadesServidorApi {
 
 object ServicioActividadesServidor {
     val api: ActividadesServidorApi by lazy {
-        RetrofitServidor.instancia.create(ActividadesServidorApi::class.java)
+        if (SupabaseDirecto.configurado) CatalogoSupabase(SupabaseDirecto.docente)
+        else RetrofitServidor.instancia.create(ActividadesServidorApi::class.java)
     }
 }

@@ -78,6 +78,17 @@ class ProgresoSqlTest(unittest.TestCase):
         self.assertEqual(self.progreso("matematica", solo_visibles=True), fila[5:8])
         self.assertEqual([], self.db.execute(sql, {"docenteId": 999, "soloVisibles": True}).fetchall())
 
+    def test_historial_respaldo_conserva_intentos_y_exige_docente(self):
+        self.actividad()
+        self.intento(numero=1, correcta=False, finalizada=False)
+        self.intento(numero=2, correcta=True, finalizada=True)
+        sql = consulta("listarHistorialDocente", "IntentoActividadDao")
+        filas = self.db.execute(sql, {"actividadId": 1, "docenteId": 1}).fetchall()
+        self.assertEqual(2, len(filas))
+        self.assertEqual([], self.db.execute(sql, {"actividadId": 1, "docenteId": 999}).fetchall())
+        self.db.execute("UPDATE estudiantes SET cursoId=2 WHERE id=1")
+        self.assertEqual(2, len(self.db.execute(sql, {"actividadId": 1, "docenteId": 1}).fetchall()))
+
     def test_sin_actividades_y_estudiante_inexistente(self):
         self.assertEqual((0, 0, 0), self.progreso())
         self.assertEqual((0, 0, 0), self.progreso("matematica"))

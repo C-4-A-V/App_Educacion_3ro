@@ -53,7 +53,8 @@ interface SesionEstudiantePruebaApi {
 class ClienteSesionEstudiantePrueba(baseUrl: String) {
     private val jar = CookiesEnMemoria()
     val api: SesionEstudiantePruebaApi = Retrofit.Builder().baseUrl(baseUrl)
-        .client(OkHttpClient.Builder().cookieJar(jar).build())
+        .client(OkHttpClient.Builder().cookieJar(jar)
+            .addInterceptor { cadena -> impedirSpringDuranteTransicion(); cadena.proceed(cadena.request()) }.build())
         .addConverterFactory(GsonConverterFactory.create())
         .build().create(SesionEstudiantePruebaApi::class.java)
 

@@ -66,6 +66,10 @@ class RecorridoLocalDocenteEstudianteTest {
             assertEquals(ProgresoEstudiante(), alumnos.observarProgreso(estudiante).first())
             assertEquals(ProgresoEstudiante(1, 1, 1), db.actividadDao().observarProgresoEstudiante(estudiante).first())
             assertEquals(final, db.intentoActividadDao().buscar(estudiante, actividad))
+            val historial = db.intentoActividadDao().listarHistorialDocente(actividad, docente)
+            assertEquals(listOf(1, 2), historial.map { it.numero })
+            assertEquals(listOf(1, 0), historial.map { it.respuestaElegida })
+            assertTrue(db.intentoActividadDao().listarHistorialDocente(actividad, docente + 1).isEmpty())
         } finally {
             db.close()
         }

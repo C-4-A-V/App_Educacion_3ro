@@ -53,10 +53,10 @@ fun EstudiantesScreen(
     estudianteServidor?.let { id ->
         AlertDialog(
             onDismissRequest = { if (!estado.guardando) { estudianteServidor = null; pinServidor = "" } },
-            title = { Text("Habilitar en servidor de prueba") },
+            title = { Text(if (com.example.mpazpro.data.remote.SupabaseDirecto.configurado) "Reintentar envío" else "Habilitar en servidor de prueba") },
             text = {
                 Column {
-                    Text("Ingresa el PIN local del estudiante para habilitar su acceso remoto de prueba.")
+                    Text(if (com.example.mpazpro.data.remote.SupabaseDirecto.configurado) "Ingresa el mismo PIN para confirmar el alta pendiente." else "Ingresa el PIN local del estudiante para habilitar su acceso remoto de prueba.")
                     OutlinedTextField(value = pinServidor, onValueChange = { pinServidor = it.filter(Char::isDigit).take(4) },
                         label = { Text("PIN de 4 números") }, singleLine = true, enabled = !estado.guardando,
                         visualTransformation = PasswordVisualTransformation(),
@@ -344,7 +344,13 @@ fun EstudiantesScreen(
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = if (estudiante.rut == null) "Acceso pendiente de configurar" else "Acceso configurado",
+                                text = if (com.example.mpazpro.data.remote.SupabaseDirecto.configurado) {
+                                    when {
+                                        estado.altas[estudiante.id]?.estudianteServidorId != null -> "Confirmado en Supabase"
+                                        estado.altas.containsKey(estudiante.id) -> "Guardado localmente; envío pendiente"
+                                        else -> "Guardado solo en este dispositivo"
+                                    }
+                                } else if (estudiante.rut == null) "Acceso pendiente de configurar" else "Acceso configurado localmente",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -354,9 +360,12 @@ fun EstudiantesScreen(
                         TextButton(onClick = { estudiantesViewModel.editarAcceso(estudiante.id) }) {
                             Text(if (estudiante.rut == null) "Configurar RUT y PIN" else "Cambiar RUT o PIN")
                         }
-                        if (com.example.mpazpro.BuildConfig.DEBUG && estudiante.rut != null) {
+                        if (estudiante.rut != null && (
+                            (com.example.mpazpro.data.remote.SupabaseDirecto.configurado && estado.altas[estudiante.id]?.estudianteServidorId == null) ||
+                                (!com.example.mpazpro.data.remote.SupabaseDirecto.configurado && com.example.mpazpro.BuildConfig.DEBUG)
+                            )) {
                             TextButton(onClick = { estudianteServidor = estudiante.id; pinServidor = "" }, enabled = !estado.guardando) {
-                                Text("Habilitar en servidor de prueba")
+                                Text(if (com.example.mpazpro.data.remote.SupabaseDirecto.configurado) "Enviar o reintentar" else "Habilitar en servidor de prueba")
                             }
                         }
                     }
