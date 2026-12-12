@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface IntentoActividadDao {
 
-    @Query("""
+        @Query("""
         SELECT i.* FROM intentos_actividad i
         JOIN actividades a ON a.id = i.actividadId
         JOIN cursos c ON c.id = a.cursoId
@@ -18,7 +18,10 @@ interface IntentoActividadDao {
         WHERE a.id = :actividadId AND c.docenteId = :docenteId
         ORDER BY i.estudianteId, i.numero
     """)
-    suspend fun listarHistorialDocente(actividadId: Long, docenteId: Long): List<IntentoActividadEntity>
+    suspend fun listarHistorialDocente(
+        actividadId: Long,
+        docenteId: Long
+    ): List<IntentoActividadEntity>
 
     @Query("""
         SELECT DISTINCT a.id FROM actividades a

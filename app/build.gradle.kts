@@ -55,6 +55,8 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_CLAVE_PUBLICA", "\"$supabaseClave\"")
 
+        val aulaEnLinea = providers.gradleProperty("mpazAulaEnLinea").orElse("true").get() == "true"
+        buildConfigField("boolean", "AULA_EN_LINEA", aulaEnLinea.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

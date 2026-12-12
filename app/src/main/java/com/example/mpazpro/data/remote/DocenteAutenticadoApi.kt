@@ -60,7 +60,7 @@ interface DocenteAutenticadoApi {
 /** Sesión solo en memoria; nunca persiste credenciales ni cookies. */
 class ClienteDocenteAutenticado(baseUrl: String) {
     private val url = baseUrl.toHttpUrl()
-    private val cookies = CookiesDocente()
+    private val cookies = CookiesSesion()
     init {
         require(url.isHttps || (BuildConfig.DEBUG && url.host == "127.0.0.1")) {
             "El servidor debe usar HTTPS; HTTP solo se permite para pruebas locales."
@@ -84,7 +84,7 @@ class ClienteDocenteAutenticado(baseUrl: String) {
     fun limpiarSesion() = cookies.limpiar()
 }
 
-private class CookiesDocente : CookieJar {
+internal class CookiesSesion : CookieJar {
     private val almacen = mutableListOf<Cookie>()
     @Synchronized override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
         val ahora = System.currentTimeMillis()

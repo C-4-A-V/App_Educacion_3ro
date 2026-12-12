@@ -18,7 +18,14 @@ public class IdentidadEstudianteAula {
     @JoinColumn(name = "curso_id", nullable = false)
     private CursoCompartido curso;
 
+    @Column(length = 64, unique = true)
+    private String hashCodigoAcceso;
+
     protected IdentidadEstudianteAula() {}
+
+    void registrarCodigo(String hashCodigoAcceso) {
+        this.hashCodigoAcceso = hashCodigoAcceso;
+    }
 
     IdentidadEstudianteAula(UUID identificador, CursoCompartido curso) {
         if (identificador == null || curso == null) throw new IllegalArgumentException("Identidad y curso requeridos");
