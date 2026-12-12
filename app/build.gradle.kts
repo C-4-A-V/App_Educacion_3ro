@@ -53,10 +53,8 @@ android {
             }
             buildConfigField("String", "URL_SERVIDOR", "\"$urlServidor\"")
             signingConfig = signingConfigs.findByName("firmaExterna") ?: signingConfigs.getByName("debug")
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-            }
+            // R8 partial optimization causes IllegalAccessError during startup on Android 16.
+            isMinifyEnabled = false
         }
     }
     compileOptions {
