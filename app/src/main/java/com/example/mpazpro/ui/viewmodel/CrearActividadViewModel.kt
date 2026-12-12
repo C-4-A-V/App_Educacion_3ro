@@ -228,7 +228,8 @@ class CrearActividadViewModel(
         val actual = _uiState.value
         val id = actual.actividadGuardadaId ?: return
         val docenteId = contexto?.second ?: return
-        if (!esDepuracion || actual.guardando || !actual.publicacionPendiente) return
+        val puedePublicar = esDepuracion || com.example.mpazpro.data.repository.SesionDocenteRemota.repository.sesion.value != null
+        if (!puedePublicar || actual.guardando || !actual.publicacionPendiente) return
         _uiState.update { it.copy(guardando = true) }
         viewModelScope.launch {
             try {

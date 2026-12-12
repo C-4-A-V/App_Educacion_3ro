@@ -4,13 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.mpazpro.data.local.IntentoActividadEntity
-import com.example.mpazpro.data.local.MpazDatabase
 import com.example.mpazpro.data.remote.ResultadoRespuestaAula
-import com.example.mpazpro.data.remote.ServicioActividadesServidor
-import com.example.mpazpro.data.remote.ServicioAulaActividades
-import com.example.mpazpro.data.repository.AulaEstudianteRepository
+import com.example.mpazpro.data.remote.SesionAulaEstudiante
 import com.example.mpazpro.data.repository.PreferenciasAulaEstudiante
-import com.example.mpazpro.data.repository.RespuestaAulaRepository
 import com.example.mpazpro.model.ActividadParaResolver
 import com.example.mpazpro.model.ResolverActividadUiState
 import kotlinx.coroutines.CancellationException
@@ -21,10 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class ResolverActividadRemotaViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = MpazDatabase.obtenerInstancia(application)
-    private val preferencias = PreferenciasAulaEstudiante(application)
-    private val aula = AulaEstudianteRepository(database, ServicioActividadesServidor.api, ServicioAulaActividades.api, preferencias)
-    private val respuestas = RespuestaAulaRepository(aula, preferencias, ServicioAulaActividades.api)
+    private val preferencias = PreferenciasAulaEstudiante.autenticada(application)
     private val _uiState = MutableStateFlow(ResolverActividadUiState())
     val uiState = _uiState.asStateFlow()
     private var contexto: Pair<Long, Long>? = null
@@ -42,14 +35,14 @@ class ResolverActividadRemotaViewModel(application: Application) : AndroidViewMo
         _uiState.value = ResolverActividadUiState()
         carga = viewModelScope.launch {
             try {
-                val remota = requireNotNull(aula.obtener(estudianteId, actividadId))
+                val remota = SesionAulaEstudiante.obtener(estudianteId, actividadId)
                 check(remota.maxIntentos == 1 || remota.maxIntentos == 3)
                 val actividad = ActividadParaResolver(
                     remota.id, remota.asignaturaId, remota.titulo, remota.instrucciones, remota.pregunta,
                     remota.alternativaA, remota.alternativaB, remota.alternativaC, remota.alternativaD,
                     remota.maxIntentos, remota.pista
                 )
-                val resultado = respuestas.recuperar(estudianteId, actividadId)
+                val resultado = SesionAulaEstudiante.recuperar(estudianteId, actividadId, preferencias)
                 if (contexto == nuevo) {
                     _uiState.value = ResolverActividadUiState(
                         actividad = actividad,
@@ -105,7 +98,8 @@ class ResolverActividadRemotaViewModel(application: Application) : AndroidViewMo
         _uiState.update { it.copy(enviando = true, mensaje = null) }
         viewModelScope.launch {
             try {
-                val resultado = respuestas.responder(estudianteId, actividadId, numero, seleccion)
+                val resultado = SesionAulaEstudiante.responder(estudianteId, actividadId, numero, seleccion, preferencias)
+                if (contexto != estudianteId to actividadId) return@launch
                 respuestaPendiente = false
                 _uiState.update {
                     it.copy(
@@ -122,6 +116,7 @@ class ResolverActividadRemotaViewModel(application: Application) : AndroidViewMo
             } catch (cancelacion: CancellationException) {
                 throw cancelacion
             } catch (_: Exception) {
+                if (contexto != estudianteId to actividadId) return@launch
                 respuestaPendiente = true
                 _uiState.update {
                     it.copy(enviando = false, seleccionBloqueada = true, mensaje = "No pudimos confirmar tu respuesta. Intenta enviar la misma otra vez.")
@@ -138,7 +133,7 @@ class ResolverActividadRemotaViewModel(application: Application) : AndroidViewMo
         _uiState.update { it.copy(cargandoContinuacion = true, errorContinuacion = false, siguienteActividadId = null) }
         continuacion = viewModelScope.launch {
             try {
-                val siguiente = respuestas.siguiente(actual.first, actual.second, asignatura)
+                val siguiente = SesionAulaEstudiante.siguiente(actual.first, actual.second, asignatura, preferencias)
                 if (contexto == actual) _uiState.update {
                     it.copy(cargandoContinuacion = false, siguienteActividadId = siguiente)
                 }

@@ -49,18 +49,17 @@ class ResolverIdentidadDocenteTest {
             server.enqueue(perfil(2, "antigua@ejemplo.cl"))
             remoto.entrar("antigua@ejemplo.cl", "Clave-remota1")
             respuestas(2, "antigua@ejemplo.cl")
-            try { resolver.resolver(); fail("Debe exigir recuperación explícita") }
+            try { resolver.resolver("Clave-remota1"); fail("Debe exigir recuperación explícita si la clave remota no coincide con la local") }
             catch (_: RecuperacionDocenteNecesaria) {}
             assertNull(db.identidadDocenteDao().buscar(catalogoId, 2))
             assertNull(db.identidadDocenteDao().buscarPorLocal(antigua.docenteId))
             assertEquals(nuevo.id, db.identidadDocenteDao().buscar(catalogoId, 1)?.docenteLocalId)
 
+            // Cuando la clave remota coincide con la clave local, se asocia automáticamente
             respuestas(2, "antigua@ejemplo.cl")
-            val recuperado = RecuperarDatosDocente(db, remoto, catalogo)
-                .recuperar("antigua@ejemplo.cl", "Clave-anterior1")
-            assertEquals(antigua.docenteId, recuperado)
-            respuestas(2, "antigua@ejemplo.cl")
-            assertEquals(antigua.docenteId, resolver.resolver().id)
+            val autovinculado = resolver.resolver("Clave-anterior1")
+            assertEquals(antigua.docenteId, autovinculado.id)
+            assertEquals(antigua.docenteId, db.identidadDocenteDao().buscar(catalogoId, 2)?.docenteLocalId)
 
             server.enqueue(perfil(1, correo))
             remoto.entrar(correo, "Clave-segura1")

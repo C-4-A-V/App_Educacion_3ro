@@ -14,6 +14,7 @@ object DatosDemostracion {
     private const val PIN_ESTUDIANTE_INICIAL = "1234"
 
     suspend fun preparar(database: MpazDatabase): Long = withContext(Dispatchers.Default) {
+        check(com.example.mpazpro.BuildConfig.DEBUG) { "Los datos de demostración solo están disponibles en desarrollo" }
         // El hash se calcula fuera de la transacción y fuera del hilo principal.
         val protegida = if (database.docenteDao().buscarPorCorreo(CORREO) == null) {
             PasswordHasher.generar(CLAVE_INICIAL)

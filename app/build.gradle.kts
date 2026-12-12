@@ -6,6 +6,20 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val servidorUrl = providers.gradleProperty("mpazServidorUrl")
+    .orElse("https://mpaz-pro.onrender.com/").get()
+
+fun validarServidor(url: String, permitirLocal: Boolean = false): String {
+    val uri = URI(url)
+    require((uri.scheme == "https" || (permitirLocal && uri.scheme == "http" && uri.host == "127.0.0.1")) &&
+        !uri.host.isNullOrBlank() && uri.userInfo == null && uri.query == null && uri.fragment == null &&
+        !uri.host.endsWith(".invalid", ignoreCase = true) && url.endsWith("/") &&
+        url.none { it == '"' || it == '\\' }) {
+        "Configura una URL HTTPS terminada en /, sin credenciales ni parámetros; HTTP solo en 127.0.0.1 para pruebas."
+    }
+    return url
+}
+
 android {
     namespace = "com.example.mpazpro"
     compileSdk {
@@ -28,6 +42,9 @@ android {
         val alias = providers.environmentVariable("MPAZ_FIRMA_ALIAS").orNull
         val claveLlave = providers.environmentVariable("MPAZ_FIRMA_CLAVE").orNull
         val valoresFirma = listOf(ruta, claveAlmacen, alias, claveLlave)
+        require(valoresFirma.all { it.isNullOrBlank() } || valoresFirma.all { !it.isNullOrBlank() }) {
+            "Configura las cuatro variables MPAZ_FIRMA_* o ninguna; no se permite una firma parcial."
+        }
         if (valoresFirma.all { !it.isNullOrBlank() }) {
             create("firmaExterna") {
                 storeFile = file(requireNotNull(ruta))
@@ -40,23 +57,17 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "URL_SERVIDOR", "\"http://127.0.0.1:8080/\"")
+            val url = validarServidor(providers.gradleProperty("mpazServidorPruebasUrl").orElse(servidorUrl).get(), permitirLocal = true)
+            buildConfigField("String", "URL_SERVIDOR", "\"$url\"")
         }
         release {
-            val urlServidor = providers.gradleProperty("mpazServidorUrl")
-                .orElse("https://servidor-no-configurado.invalid/").get()
-            val uriServidor = URI(urlServidor)
-            require(uriServidor.scheme == "https" && !uriServidor.host.isNullOrBlank() &&
-                uriServidor.userInfo == null && uriServidor.query == null && uriServidor.fragment == null &&
-                urlServidor.endsWith("/") && urlServidor.none { it == '"' || it == '\\' }) {
-                "mpazServidorUrl debe ser una dirección HTTPS válida terminada en /, sin credenciales ni parámetros."
-            }
+            val urlServidor = validarServidor(servidorUrl)
             buildConfigField("String", "URL_SERVIDOR", "\"$urlServidor\"")
-            signingConfig = signingConfigs.findByName("firmaExterna") ?: signingConfigs.getByName("debug")
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-            }
+            // Sin la clave del equipo, release se genera sin firmar. Nunca sustituirla
+            // silenciosamente por la clave de depuración de otro computador.
+            signingConfig = signingConfigs.findByName("firmaExterna")
+            // R8 partial optimization causes IllegalAccessError during startup on Android 16.
+            isMinifyEnabled = false
         }
     }
     compileOptions {

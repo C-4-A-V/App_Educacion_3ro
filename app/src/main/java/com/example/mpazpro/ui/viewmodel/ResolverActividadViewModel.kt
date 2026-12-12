@@ -18,7 +18,8 @@ class ResolverActividadViewModel(
 ) : AndroidViewModel(application) {
 
     private val repository = ActividadEstudianteRepository(
-        MpazDatabase.obtenerInstancia(application)
+        MpazDatabase.obtenerInstancia(application),
+        soloVisibles = true
     )
 
     private val _uiState = MutableStateFlow(
@@ -162,7 +163,9 @@ class ResolverActividadViewModel(
     fun enviarRespuesta() {
         val actual = _uiState.value
         val actividad = actual.actividad ?: return
-        val estudianteId = contexto?.first ?: return
+        val contextoEnvio = contexto ?: return
+        val estudianteId = contextoEnvio.first
+        if (contextoEnvio.second != actividad.id) return
 
         if (
             actual.cargando ||
@@ -204,6 +207,7 @@ class ResolverActividadViewModel(
                 } catch (_: Exception) {
                     null
                 }
+                if (contexto != contextoEnvio) return@launch
                 _uiState.update {
                     it.copy(
                         intento = intento,
@@ -218,6 +222,7 @@ class ResolverActividadViewModel(
             } catch (cancelacion: CancellationException) {
                 throw cancelacion
             } catch (_: Exception) {
+                if (contexto != contextoEnvio) return@launch
                 _uiState.update {
                     it.copy(
                         enviando = false,

@@ -21,12 +21,16 @@ class CursosDocenteAutenticadoController {
     private final PublicacionActividadService publicador;
     private final ActividadCompletaRepository actividades;
     private final IntentoAulaRepository intentos;
+    private final PublicacionActividadRepository publicaciones;
+    private final PublicacionRetiradaRepository retiradas;
 
     CursosDocenteAutenticadoController(DocenteAulaRepository docentes, CreacionCursoDocenteService creacion,
             CursoDocenteAulaRepository permisos, PublicacionActividadService publicador,
-            ActividadCompletaRepository actividades, IntentoAulaRepository intentos) {
+            ActividadCompletaRepository actividades, IntentoAulaRepository intentos,
+            PublicacionActividadRepository publicaciones, PublicacionRetiradaRepository retiradas) {
         this.docentes = docentes; this.creacion = creacion; this.permisos = permisos;
         this.publicador = publicador; this.actividades = actividades; this.intentos = intentos;
+        this.publicaciones = publicaciones; this.retiradas = retiradas;
     }
 
     record CrearCurso(@jakarta.validation.constraints.NotNull @Pattern(regexp = "[A-Z]") String seccion) {}
@@ -69,6 +73,35 @@ class CursosDocenteAutenticadoController {
     void retirar(@PathVariable Long cursoId, @RequestBody List<String> claves, HttpServletRequest request) {
         autorizar(request, cursoId);
         publicador.retirar(cursoId, claves);
+    }
+
+    record EstadoClave(boolean publicada, boolean retirada) {}
+
+    @GetMapping("/{cursoId}/publicaciones/{clave}/estado")
+    @Transactional(readOnly = true)
+    EstadoClave estado(@PathVariable Long cursoId, @PathVariable String clave, HttpServletRequest request) {
+        autorizar(request, cursoId);
+        try {
+            if (!java.util.UUID.fromString(clave).toString().equals(clave)) throw new IllegalArgumentException();
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        var publicacion = publicaciones.findById(clave);
+        var retirada = retiradas.findById(clave);
+        if (publicacion.isPresent() && !publicacion.get().getActividad().getCursoId().equals(cursoId) ||
+            retirada.isPresent() && !retirada.get().getCursoId().equals(cursoId))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return new EstadoClave(publicacion.isPresent(), retirada.isPresent());
+    }
+
+    @GetMapping("/{cursoId}/actividades")
+    @Transactional(readOnly = true)
+    List<ActividadParaEstudiante> actividades(@PathVariable Long cursoId, @RequestParam String asignaturaId,
+                                               HttpServletRequest request) {
+        autorizar(request, cursoId);
+        return actividades.findByCursoIdAndAsignaturaIdOrderByIdAsc(cursoId, asignaturaId).stream()
+            .filter(a -> publicaciones.estaActiva(a.getId()))
+            .map(a -> ActividadParaEstudiante.desde(a, intentos.existsByActividadId(a.getId()))).toList();
     }
 
     @GetMapping("/{cursoId}/actividades/{actividadId}/resultados")

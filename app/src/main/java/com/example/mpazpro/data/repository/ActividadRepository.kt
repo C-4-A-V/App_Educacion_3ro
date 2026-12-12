@@ -63,13 +63,14 @@ class ActividadRepository(
         val vinculo = requireNotNull(database.vinculoCursoDao().buscar(cursoDestinoId)) { "Curso destino sin vínculo" }
         val previa = database.actividadCopiaDao().buscar(origenId, cursoDestinoId)
         val copiaId = if (previa == null) {
-            val id = database.actividadDao().insertar(origen.copy(id = 0, cursoId = cursoDestinoId, creadaEn = System.currentTimeMillis()))
+            val id = database.actividadDao().insertar(origen.copy(id = 0, cursoId = cursoDestinoId, creadaEn = System.currentTimeMillis(), visibleEnDispositivo = false))
             database.actividadCopiaDao().insertar(ActividadCopiaEntity(origenId, cursoDestinoId, id))
             id
         } else {
             val copia = requireNotNull(database.actividadDao().buscarPorId(previa.copiaId))
             check(!database.actividadRetiradaDao().existe(copia.id)) { "La copia de destino fue retirada" }
-            check(copia.copy(id = 0, cursoId = 0, creadaEn = 0) == origen.copy(id = 0, cursoId = 0, creadaEn = 0)) {
+            check(copia.copy(id = 0, cursoId = 0, creadaEn = 0, visibleEnDispositivo = false) ==
+                origen.copy(id = 0, cursoId = 0, creadaEn = 0, visibleEnDispositivo = false)) {
                 "La pregunta ha cambiado y requiere revisión"
             }
             copia.id
@@ -97,7 +98,7 @@ class ActividadRepository(
             val guardada = database.actividadDao().buscarPorId(id) ?: continue
             if (database.actividadRetiradaDao().existe(id)) continue
             // Solo se preparan preguntas que conservan el contenido del banco.
-            if (guardada.copy(id = 0, creadaEn = original.creadaEn, pista = original.pista) != original) continue
+            if (guardada.copy(id = 0, creadaEn = original.creadaEn, pista = original.pista, visibleEnDispositivo = false) != original) continue
             if (database.publicacionPendienteDao().buscar(id) != null) continue
             database.publicacionPendienteDao().insertar(PublicacionPendienteEntity(
                 actividadLocalId = id, clavePublicacion = UUID.randomUUID().toString(),
@@ -128,9 +129,12 @@ class ActividadRepository(
             check(vinculo.catalogoId == publicacion.catalogoId && vinculo.cursoServidorId == publicacion.cursoServidorId)
             val identidad = catalogoApi.identidadCatalogo()
             check(identidad.persistente && identidad.identificador == publicacion.catalogoId)
-            val estado = estadoApi.estadoClave(
-                publicacion.catalogoId, publicacion.clavePublicacion
-            )
+            val remoto = SesionDocenteRemota.repository
+            val estado = if (remoto.sesion.value != null) {
+                remoto.estadoPublicacion(publicacion.cursoServidorId, publicacion.clavePublicacion)
+            } else {
+                estadoApi.estadoClave(publicacion.catalogoId, publicacion.clavePublicacion)
+            }
             check(!estado.publicada && !estado.retirada) { "La pregunta ya fue compartida o retirada" }
         }
         database.withTransaction {

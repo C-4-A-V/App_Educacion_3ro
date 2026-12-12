@@ -41,10 +41,10 @@ class AccesoDocenteAulaService {
     DocenteAula autenticar(String correo, char[] clave) {
         String normal = correo(correo);
         var docente = docentes.findByCorreo(normal)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales incorrectas"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cuenta no registrada en el servidor"));
         if (clave == null || !MessageDigest.isEqual(HexFormat.of().parseHex(docente.getHash()),
                 derivar(clave, HexFormat.of().parseHex(docente.getSalt()))))
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales incorrectas");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Contraseña incorrecta");
         return docente;
     }
 

@@ -1,6 +1,11 @@
 package com.example.mpazpro.ui.viewmodel
 
 import android.app.Application
+import com.example.mpazpro.BuildConfig
+import com.example.mpazpro.data.remote.SesionAulaEstudiante
+import com.example.mpazpro.data.remote.ServicioActividadesServidor
+import com.example.mpazpro.data.remote.ServicioAulaActividades
+import com.example.mpazpro.data.repository.AulaEstudianteRepository
 import android.net.Uri
 import com.example.mpazpro.data.media.FotoStorage
 import com.example.mpazpro.data.repository.PreferenciasEstudiante
@@ -48,7 +53,7 @@ class AccesoEstudianteViewModel(
     private fun cargarPerfiles() {
         viewModelScope.launch {
             try {
-                DatosDemostracion.preparar(database)
+                if (BuildConfig.DEBUG) DatosDemostracion.preparar(database)
                 repository.observarPerfiles().collect { perfiles ->
                     val idActual = _uiState.value.seleccionado?.id ?: savedState.get<Long>("estudianteId")
                     if (idActual != null && perfiles.none { it.id == idActual }) {
@@ -93,6 +98,15 @@ class AccesoEstudianteViewModel(
                 if (id == null) {
                     _uiState.update { it.copy(ingresando = false, mensaje = "Revisa tu RUT y PIN. Si no recuerdas tu PIN, pide ayuda a tu docente. Después de varios intentos, espera un minuto.") }
                 } else {
+                    SesionAulaEstudiante.limpiar()
+                    if (BuildConfig.DEBUG) {
+                        try {
+                            val aula = AulaEstudianteRepository(database, ServicioActividadesServidor.api, ServicioAulaActividades.api)
+                            val contexto = aula.contexto(id)
+                            if (contexto != null) SesionAulaEstudiante.entrar(id, contexto.catalogoId, contexto.cursoServidorId, rut, pin)
+                        } catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { SesionAulaEstudiante.limpiar() }
+                    }
                     seleccionar(id)
                     _uiState.update { it.copy(ingresando = false) }
                     alIngresar()
@@ -119,7 +133,7 @@ class AccesoEstudianteViewModel(
             try {
                 combine(
                     repository.observarProgreso(estudianteId),
-                    database.actividadDao().observarParaContinuar(estudianteId),
+                    database.actividadDao().observarParaContinuar(estudianteId, soloVisibles = true),
                     preferencias.observar(estudianteId),
                     database.mensajeDocenteDao().observar(estudianteId)
                 ) { progreso, pendiente, ajustes, mensajes ->
@@ -186,6 +200,7 @@ class AccesoEstudianteViewModel(
     }
 
     fun salir() {
+        SesionAulaEstudiante.limpiar()
         savedState.remove<Long>("estudianteId")
         progresoJob?.cancel()
         progresoJob = null

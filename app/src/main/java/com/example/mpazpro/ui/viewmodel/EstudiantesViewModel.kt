@@ -169,6 +169,45 @@ class EstudiantesViewModel(
         }
     }
 
+    /** Alta remota explícita para la demostración; nunca modifica el acceso local. */
+    fun registrarEnServidor(id: Long, pin: String, alTerminar: () -> Unit) {
+        val contexto = contextoActual ?: return
+        val estudiante = _uiState.value.estudiantes.find { it.id == id } ?: return
+        if (_uiState.value.guardando || !com.example.mpazpro.BuildConfig.DEBUG) return
+        if (!RutValidator.pinValido(pin) || estudiante.rut == null || estudiante.pinHash == null ||
+            estudiante.pinSalt == null || estudiante.pinIteraciones == null) {
+            _uiState.update { it.copy(mensaje = "Configura primero el RUT y PIN del estudiante.") }
+            return
+        }
+        _uiState.update { it.copy(guardando = true, mensaje = null) }
+        viewModelScope.launch {
+            try {
+                val coincide = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    com.example.mpazpro.security.PasswordHasher.verificar(pin, estudiante.pinHash, estudiante.pinSalt, estudiante.pinIteraciones)
+                }
+                check(coincide) { "PIN incorrecto" }
+                requireNotNull(database.cursoDao().buscarPorIdYDocente(contexto.first, contexto.second))
+                val vinculo = requireNotNull(database.vinculoCursoDao().buscar(contexto.first))
+                val identidad = com.example.mpazpro.data.remote.ServicioActividadesServidor.api.identidadCatalogo()
+                check(identidad.persistente && identidad.identificador == vinculo.catalogoId)
+                com.example.mpazpro.data.repository.SesionDocenteRemota.repository.registrarEstudiante(vinculo.cursoServidorId, estudiante.rut, pin)
+                if (contextoActual == contexto) {
+                    _uiState.update { it.copy(mensaje = "Estudiante habilitado en el servidor de prueba.") }
+                    alTerminar()
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (e: com.example.mpazpro.data.repository.OperacionDocenteRechazada) {
+                if (contextoActual == contexto) _uiState.update { it.copy(mensaje = if (e.codigo == 409)
+                    "El RUT ya existe en el servidor. No se modificó su acceso."
+                    else "No se pudo habilitar en el servidor; revisa sesión, curso y conexión.") }
+            } catch (_: Exception) {
+                if (contextoActual == contexto) _uiState.update { it.copy(mensaje = "No se pudo habilitar. Revisa el PIN, la sesión, la vinculación y la conexión.") }
+            } finally {
+                if (contextoActual == contexto) _uiState.update { it.copy(guardando = false) }
+            }
+        }
+    }
+
     fun seleccionarFoto(uri: Uri) {
         val actual = _uiState.value
         if (actual.guardando || actual.importandoFoto) return

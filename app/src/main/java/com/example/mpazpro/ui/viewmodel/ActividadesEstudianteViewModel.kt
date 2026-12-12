@@ -1,15 +1,12 @@
 package com.example.mpazpro.ui.viewmodel
 
 import android.app.Application
-import android.content.pm.ApplicationInfo
+import com.example.mpazpro.BuildConfig
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.mpazpro.data.local.MpazDatabase
 import com.example.mpazpro.data.repository.ActividadEstudianteRepository
-import com.example.mpazpro.data.repository.AulaEstudianteRepository
-import com.example.mpazpro.data.repository.PreferenciasAulaEstudiante
-import com.example.mpazpro.data.remote.ServicioActividadesServidor
-import com.example.mpazpro.data.remote.ServicioAulaActividades
+import com.example.mpazpro.data.remote.SesionAulaEstudiante
 import com.example.mpazpro.model.ActividadesEstudianteUiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -24,12 +21,7 @@ class ActividadesEstudianteViewModel(
 ) : AndroidViewModel(application) {
 
     private val database = MpazDatabase.obtenerInstancia(application)
-    private val repository = ActividadEstudianteRepository(database)
-    private val aula = AulaEstudianteRepository(
-        database, ServicioActividadesServidor.api, ServicioAulaActividades.api,
-        PreferenciasAulaEstudiante(application)
-    )
-    private val esDepuracion = (application.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    private val repository = ActividadEstudianteRepository(database, soloVisibles = true)
 
     private val _uiState = MutableStateFlow(
         ActividadesEstudianteUiState()
@@ -52,13 +44,16 @@ class ActividadesEstudianteViewModel(
         observacionJob?.cancel()
         consultaAulaJob?.cancel()
         contexto = nuevoContexto
-        _uiState.value = ActividadesEstudianteUiState(aulaNoDisponible = !esDepuracion)
-        if (esDepuracion) actualizarCompartidas()
+        _uiState.value = ActividadesEstudianteUiState()
+        actualizarCompartidas()
 
         observacionJob = viewModelScope.launch {
             try {
-                // Las actividades locales se conservan, pero solo se ofrecen las compartidas.
-                _uiState.update { it.copy(actividades = emptyList(), cargando = false, mensaje = null) }
+                launch {
+                    repository.observarActividades(estudianteId, asignaturaId).collect { visibles ->
+                        _uiState.update { it.copy(actividades = visibles, cargando = false, mensaje = null) }
+                    }
+                }
 
                 launch {
                     repository.observarProgresoAsignatura(
@@ -88,21 +83,22 @@ class ActividadesEstudianteViewModel(
     }
 
     fun actualizarCompartidas() {
-        if (!esDepuracion) return
         val consulta = contexto ?: return
+        if (!BuildConfig.DEBUG || !SesionAulaEstudiante.estaAutenticada(consulta.first)) return
         consultaAulaJob?.cancel()
         _uiState.update { it.copy(cargandoCompartidas = true, errorCompartidas = false) }
         consultaAulaJob = viewModelScope.launch {
             try {
-                val lista = aula.listar(consulta.first, consulta.second).orEmpty()
+                val lista = SesionAulaEstudiante.listar(consulta.first, consulta.second)
+                val progreso = SesionAulaEstudiante.progreso(consulta.first, consulta.second)
                 if (contexto == consulta) _uiState.update {
-                    it.copy(actividadesCompartidas = lista, cargandoCompartidas = false)
+                    it.copy(actividadesCompartidas = lista, progresoCompartido = progreso, cargandoCompartidas = false)
                 }
             } catch (cancelacion: CancellationException) {
                 throw cancelacion
             } catch (_: Exception) {
                 if (contexto == consulta) _uiState.update {
-                    it.copy(cargandoCompartidas = false, errorCompartidas = true)
+                    it.copy(cargandoCompartidas = false, errorCompartidas = true, actividadesCompartidas = emptyList(), progresoCompartido = null)
                 }
             }
         }

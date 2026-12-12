@@ -117,6 +117,8 @@ interface EstudianteDao {
         FROM estudiantes e
         INNER JOIN cursos c ON c.id = e.cursoId
         LEFT JOIN actividades a ON a.cursoId = e.cursoId
+            AND (:soloVisibles = 0 OR (a.visibleEnDispositivo = 1 AND
+                NOT EXISTS (SELECT 1 FROM actividades_retiradas r WHERE r.actividadId = a.id)))
         LEFT JOIN intentos_actividad i
             ON i.actividadId = a.id
             AND i.estudianteId = e.id
@@ -132,6 +134,7 @@ interface EstudianteDao {
         """
     )
     fun observarAvancesDocente(
-        docenteId: Long
+        docenteId: Long,
+        soloVisibles: Boolean = false
     ): Flow<List<com.example.mpazpro.model.AvanceAlumnoFila>>
 }

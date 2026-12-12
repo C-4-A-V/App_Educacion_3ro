@@ -412,7 +412,7 @@ fun ActividadesDocenteScreen(
             if (!soloResultados) {
                 item {
                     if (!estado.publicacionDisponible) {
-                        Text("Compartir preguntas está disponible en la versión de prueba.")
+                        Text("En cada pregunta, usa «Mostrar a alumnos en este dispositivo».")
                     } else if (!estado.cursoVinculado) {
                         Text("Para compartir preguntas, vuelve a Actividades, elige «Vincular curso» y conecta este curso.")
                     }
@@ -517,9 +517,9 @@ fun ActividadesDocenteScreen(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        val ocupado = estado.retirando || estado.publicandoId != null ||
+                            estado.preparandoBanco || estado.compartiendoPendientes || estado.enviandoOtroCurso || estado.guardandoEdicion
                         if (seleccionando) {
-                            val ocupado = estado.retirando || estado.publicandoId != null ||
-                                estado.preparandoBanco || estado.compartiendoPendientes || estado.enviandoOtroCurso || estado.guardandoEdicion
                             Row(
                                 modifier = Modifier.fillMaxWidth().selectable(
                                     selected = actividad.id in seleccionadas,
@@ -574,6 +574,14 @@ fun ActividadesDocenteScreen(
                             )
                         }
                         if (!seleccionando) {
+                            if (!estado.publicacionDisponible && !soloResultados) {
+                                TextButton(onClick = {
+                                    actividadesViewModel.cambiarVisibilidadLocal(actividad.id, !actividad.visibleEnDispositivo)
+                                }, enabled = !ocupado) {
+                                    Text(if (actividad.visibleEnDispositivo) "Ocultar en este dispositivo"
+                                        else "Mostrar a alumnos en este dispositivo")
+                                }
+                            }
                             TextButton(onClick = { onVerResultados(actividad.id) }) {
                                 Text("Ver resultados anteriores")
                             }

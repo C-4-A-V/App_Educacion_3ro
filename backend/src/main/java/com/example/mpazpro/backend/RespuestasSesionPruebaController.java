@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Operaciones de prueba: identidad y curso siempre proceden de la sesión. */
-@Profile("sesion-prueba")
+@Profile("sesion-prueba & !supabase")
 @RestController
 @RequestMapping("/api/sesion-estudiante-prueba/respuestas")
 class RespuestasSesionPruebaController {

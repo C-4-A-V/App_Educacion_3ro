@@ -7,7 +7,8 @@ import com.example.mpazpro.model.ActividadParaResolver
 import com.example.mpazpro.model.Asignatura
 
 class ActividadEstudianteRepository(
-    private val database: MpazDatabase
+    private val database: MpazDatabase,
+    private val soloVisibles: Boolean = false
 ) {
 
     private val actividades = database.actividadDao()
@@ -18,7 +19,8 @@ class ActividadEstudianteRepository(
         asignaturaId: String
     ) = actividades.observarParaEstudiante(
         estudianteId = estudianteId,
-        asignaturaId = asignaturaId
+        asignaturaId = asignaturaId,
+        soloVisibles = soloVisibles
     )
 
     fun observarProgresoAsignatura(
@@ -26,7 +28,8 @@ class ActividadEstudianteRepository(
         asignaturaId: String
     ) = actividades.observarProgresoAsignatura(
         estudianteId = estudianteId,
-        asignaturaId = asignaturaId
+        asignaturaId = asignaturaId,
+        soloVisibles = soloVisibles
     )
 
     suspend fun obtenerActividad(
@@ -36,7 +39,8 @@ class ActividadEstudianteRepository(
         return database.withTransaction {
             val actividad = actividades.buscarParaResolver(
                 actividadId = actividadId,
-                estudianteId = estudianteId
+                estudianteId = estudianteId,
+                soloVisibles = soloVisibles
             ) ?: return@withTransaction null
 
             val intento = intentos.buscar(
@@ -53,14 +57,14 @@ class ActividadEstudianteRepository(
             if (intentos.buscar(estudianteId, actividadId)?.finalizada != true) {
                 return@withTransaction null
             }
-            actividades.buscarSiguientePendiente(estudianteId, actividadId)
+            actividades.buscarSiguientePendiente(estudianteId, actividadId, soloVisibles)
         }
 
     suspend fun obtenerExplicacion(estudianteId: Long, actividadId: Long): String {
         return database.withTransaction {
             val intento = intentos.buscar(estudianteId, actividadId)
             if (intento?.finalizada != true) return@withTransaction ""
-            actividades.buscarParaEvaluar(actividadId, estudianteId)?.explicacion.orEmpty()
+            actividades.buscarParaEvaluar(actividadId, estudianteId, soloVisibles)?.explicacion.orEmpty()
         }
     }
 
@@ -77,7 +81,8 @@ class ActividadEstudianteRepository(
         return database.withTransaction {
             val actividad = actividades.buscarParaEvaluar(
                 actividadId = actividadId,
-                estudianteId = estudianteId
+                estudianteId = estudianteId,
+                soloVisibles = soloVisibles
             ) ?: error(
                 "Esta actividad no está disponible para el estudiante."
             )

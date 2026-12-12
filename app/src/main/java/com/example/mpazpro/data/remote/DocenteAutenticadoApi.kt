@@ -1,6 +1,7 @@
 package com.example.mpazpro.data.remote
 
 import com.example.mpazpro.BuildConfig
+import java.util.concurrent.TimeUnit
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
@@ -14,6 +15,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 data class CredencialesDocenteRemoto(val correo: String, val clave: String) {
     override fun toString(): String = "CredencialesDocenteRemoto([oculto])"
@@ -21,6 +23,9 @@ data class CredencialesDocenteRemoto(val correo: String, val clave: String) {
 data class PerfilDocenteRemoto(val id: Long, val correo: String)
 data class CursoDocenteRemoto(val id: Long, val nombre: String)
 data class CrearCursoDocenteRemoto(val seccion: String)
+data class RegistroEstudianteRemoto(val rut: String, val pin: String) {
+    override fun toString(): String = "RegistroEstudianteRemoto([oculto])"
+}
 data class ResultadoAgregadoRemoto(val actividadId: Long, val finalizadas: Long, val correctas: Long)
 
 interface DocenteAutenticadoApi {
@@ -36,11 +41,17 @@ interface DocenteAutenticadoApi {
     suspend fun cursos(): Response<List<CursoDocenteRemoto>>
     @POST("api/docentes/cursos")
     suspend fun crearCurso(@Header("Idempotency-Key") clave: String, @Body datos: CrearCursoDocenteRemoto): Response<CursoDocenteRemoto>
+    @POST("api/docentes/cursos/{cursoId}/estudiantes")
+    suspend fun registrarEstudiante(@Path("cursoId") cursoId: Long, @Body datos: RegistroEstudianteRemoto): Response<Unit>
     @POST("api/docentes/cursos/{cursoId}/publicaciones")
     suspend fun publicar(@Path("cursoId") cursoId: Long, @Header("Idempotency-Key") clave: String,
                          @Body actividad: SolicitudPublicacion): Response<RespuestaPublicacion>
     @POST("api/docentes/cursos/{cursoId}/publicaciones/retirar")
     suspend fun retirar(@Path("cursoId") cursoId: Long, @Body claves: List<String>): Response<Unit>
+    @GET("api/docentes/cursos/{cursoId}/publicaciones/{clave}/estado")
+    suspend fun estadoPublicacion(@Path("cursoId") cursoId: Long, @Path("clave") clave: String): Response<EstadoClavePublicacion>
+    @GET("api/docentes/cursos/{cursoId}/actividades")
+    suspend fun actividades(@Path("cursoId") cursoId: Long, @Query("asignaturaId") asignaturaId: String): Response<List<ActividadRemotaEstudiante>>
     @GET("api/docentes/cursos/{cursoId}/actividades/{actividadId}/resultados")
     suspend fun resultados(@Path("cursoId") cursoId: Long,
                            @Path("actividadId") actividadId: Long): Response<ResultadoAgregadoRemoto>
@@ -56,6 +67,10 @@ class ClienteDocenteAutenticado(baseUrl: String) {
         }
     }
     private val http = OkHttpClient.Builder().cookieJar(cookies)
+        .apply {
+            // The HTTPS backend can take over a minute to start after idle time.
+            if (url.isHttps) readTimeout(180, TimeUnit.SECONDS)
+        }
         .retryOnConnectionFailure(false)
         .addInterceptor { cadena ->
             val respuesta = cadena.proceed(cadena.request())

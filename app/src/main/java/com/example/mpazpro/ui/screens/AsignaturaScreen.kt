@@ -94,7 +94,7 @@ fun AsignaturaScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Avance anterior en ${asignatura.titulo}",
+                        text = "Tu avance en ${asignatura.titulo}",
                         style = MaterialTheme.typography.titleMedium,
                         color = asignatura.textoAventura()
                     )
@@ -123,7 +123,7 @@ fun AsignaturaScreen(
                         )
                     }
 
-                    Text("Este avance corresponde a prácticas anteriores guardadas en este dispositivo; no incluye preguntas compartidas.", style = MaterialTheme.typography.bodySmall)
+                    Text("Completa tus actividades y gana una estrella por cada respuesta correcta.", style = MaterialTheme.typography.bodySmall)
 
                     if (estado.progreso.completadas > 0) {
                         Text(
@@ -166,7 +166,7 @@ fun AsignaturaScreen(
             estado.mensaje == null &&
             estado.actividades.isEmpty() &&
             estado.actividadesCompartidas.isEmpty() &&
-            !estado.cargandoCompartidas && !estado.errorCompartidas && !estado.aulaNoDisponible
+            !estado.cargandoCompartidas && !estado.errorCompartidas
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Card(
@@ -183,7 +183,7 @@ fun AsignaturaScreen(
                         )
 
                         Text(
-                            text = "Aquí aparecerán las actividades que tu docente prepare para esta asignatura."
+                            text = "Aquí aparecerán las actividades que tu docente habilite para esta asignatura."
                         )
                     }
                 }
@@ -193,17 +193,17 @@ fun AsignaturaScreen(
         if (estado.cargandoCompartidas) {
             item(span = { GridItemSpan(maxLineSpan) }) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         }
-        if (estado.aulaNoDisponible) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text("Las preguntas compartidas no están disponibles en esta versión.")
-            }
-        }
         if (estado.errorCompartidas) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    Text("No pudimos cargar las preguntas compartidas. Comprueba la conexión.")
+                    Text("No pudimos cargar las preguntas compartidas. Comprueba la conexión y el vínculo del curso. Si tu sesión venció, vuelve a ingresar.")
                     TextButton(onClick = actividadesViewModel::actualizarCompartidas) { Text("Intentar otra vez") }
                 }
+            }
+        }
+        estado.progresoCompartido?.let { progreso ->
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text("Avance en preguntas compartidas: ${progreso.completadas} de ${progreso.total} completadas · ${progreso.correctas} correctas")
             }
         }
         if (estado.actividadesCompartidas.isNotEmpty()) {

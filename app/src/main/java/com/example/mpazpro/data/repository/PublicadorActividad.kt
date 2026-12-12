@@ -14,7 +14,8 @@ internal object BloqueoPublicacion { val mutex = Mutex() }
 class PublicadorActividad(
     private val database: MpazDatabase,
     private val catalogoApi: ActividadesServidorApi,
-    private val publicacionesApi: PublicacionesApi
+    private val publicacionesApi: PublicacionesApi,
+    private val remoto: DocenteRemotoRepository = SesionDocenteRemota.repository
 ) {
     /** Valida toda la selección antes de enviar; los reintentos conservan la clave de cada actividad. */
     suspend fun publicarSeleccion(
@@ -74,7 +75,11 @@ class PublicadorActividad(
             explicacion = actividad.explicacion,
             pista = actividad.pista
         )
-        val respuesta = publicacionesApi.publicar(pendiente.clavePublicacion, pendiente.catalogoId, solicitud)
+        val respuesta = if (remoto.sesion.value != null) {
+            remoto.publicar(pendiente.cursoServidorId, pendiente.clavePublicacion, solicitud)
+        } else {
+            publicacionesApi.publicar(pendiente.clavePublicacion, pendiente.catalogoId, solicitud)
+        }
         val remotoId = requireNotNull(respuesta.actividadId)
         require(remotoId > 0) { "Respuesta del servidor inválida" }
         database.withTransaction {

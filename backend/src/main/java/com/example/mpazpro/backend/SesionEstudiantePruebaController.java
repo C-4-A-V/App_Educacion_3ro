@@ -14,28 +14,32 @@ import java.util.Map;
 import java.util.HashMap;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Prototipo local. La limitación en memoria no sirve para producción distribuida. */
-@Profile("sesion-prueba")
+@Profile("sesion-prueba & !supabase")
 @RestController
 @RequestMapping("/api/sesion-estudiante-prueba")
 class SesionEstudiantePruebaController {
     private static final int MAX_INTENTOS = 5;
     private static final int MAX_ORIGENES = 1000;
     private final AccesoEstudianteAulaService acceso;
+    private final IdentidadEstudianteAulaRepository identidades;
     private final Map<String, Deque<Instant>> intentos = new HashMap<>();
     private final Clock reloj = Clock.systemUTC();
 
-    SesionEstudiantePruebaController(AccesoEstudianteAulaService acceso) {
+    SesionEstudiantePruebaController(AccesoEstudianteAulaService acceso, IdentidadEstudianteAulaRepository identidades) {
         this.acceso = acceso;
+        this.identidades = identidades;
     }
 
     record Solicitud(@NotBlank @Size(max = 32) String rut, @NotBlank @Size(max = 4) String pin) {}
-    record Estado(boolean autenticado) {}
+    record Estado(boolean autenticado, Long cursoId) {}
 
     @PostMapping("/login")
+    @Transactional(readOnly = true)
     Estado login(@Valid @RequestBody Solicitud solicitud, HttpServletRequest request) {
         var anterior = request.getSession(false);
         if (anterior != null) anterior.invalidate();
@@ -49,18 +53,23 @@ class SesionEstudiantePruebaController {
             var sesion = request.getSession(true);
             sesion.setMaxInactiveInterval(900);
             sesion.setAttribute("estudianteId", identidad.toString());
-            return new Estado(true);
+            Long cursoId = identidades.findByIdentificador(identidad.toString())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)).getCurso().getId();
+            return new Estado(true, cursoId);
         } finally {
             Arrays.fill(pin, '\0');
         }
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     Estado estado(HttpServletRequest request) {
         var sesion = request.getSession(false);
-        if (sesion == null || !(sesion.getAttribute("estudianteId") instanceof String))
+        if (sesion == null || !(sesion.getAttribute("estudianteId") instanceof String id))
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-        return new Estado(true);
+        Long cursoId = identidades.findByIdentificador(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)).getCurso().getId();
+        return new Estado(true, cursoId);
     }
 
     @PostMapping("/logout")

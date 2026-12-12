@@ -47,5 +47,8 @@ data class ActividadEntity(
     @ColumnInfo(defaultValue = "\'\'")
     val pista: String = "",
 
-    val creadaEn: Long = System.currentTimeMillis()
+    val creadaEn: Long = System.currentTimeMillis(),
+
+    @ColumnInfo(defaultValue = "0")
+    val visibleEnDispositivo: Boolean = false
 )
