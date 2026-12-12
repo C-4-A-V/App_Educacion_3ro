@@ -120,12 +120,22 @@ class CursosViewModel(application: Application) : AndroidViewModel(application) 
         val id = docenteActualId ?: return
         val estado = _uiState.value
         if (estado.guardando || estado.cargando) return
-        if (PropuestaVinculacionCursos.siguiente(estado.cursos.map { it.nombre }) != seccionConfirmada) {
+        val siguiente = PropuestaVinculacionCursos.siguiente(
+            estado.cursos.map { it.nombre }, estado.seccionesOcupadasEnServidor
+        )
+        if (siguiente != seccionConfirmada) {
             _uiState.update { it.copy(mensaje = "La lista cambió. Vuelve a revisar el curso.") }
             return
         }
         operar(id, "Curso creado y confirmado por el servidor.") {
-            cursos.crear(id, seccionConfirmada)
+            try {
+                cursos.crear(id, seccionConfirmada)
+            } catch (e: OperacionDocenteRechazada) {
+                if (e.codigo == 409 && docenteActualId == id) {
+                    _uiState.update { it.copy(seccionesOcupadasEnServidor = it.seccionesOcupadasEnServidor + seccionConfirmada) }
+                }
+                throw e
+            }
         }
     }
 

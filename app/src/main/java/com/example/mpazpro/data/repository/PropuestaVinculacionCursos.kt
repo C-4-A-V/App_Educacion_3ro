@@ -21,10 +21,10 @@ object PropuestaVinculacionCursos {
         seccion(nombre)?.let { "3.º Básico $it" } ?: nombre
 
     /** No supone la sección de nombres desconocidos ni de cursos duplicados. */
-    fun siguiente(nombreCursos: List<String>): Char? {
+    fun siguiente(nombreCursos: List<String>, ocupadasEnServidor: Set<Char> = emptySet()): Char? {
         val secciones = nombreCursos.map { seccion(it) ?: return null }
         if (secciones.distinct().size != secciones.size) return null
-        return ('A'..'Z').firstOrNull { it !in secciones }
+        return ('A'..'Z').firstOrNull { it !in secciones && it !in ocupadasEnServidor }
     }
 
     fun comparar(locales: List<CursoParaVincular>, servidor: List<CursoParaVincular>): ResultadoPropuestasCursos {

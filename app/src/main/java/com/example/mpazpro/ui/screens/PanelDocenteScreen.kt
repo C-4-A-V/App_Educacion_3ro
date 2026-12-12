@@ -243,7 +243,9 @@ internal fun PanelDocenteContenido(
                     }
 
                     item {
-                        val siguiente = PropuestaVinculacionCursos.siguiente(estado.cursos.map { it.nombre })
+                        val siguiente = PropuestaVinculacionCursos.siguiente(
+                            estado.cursos.map { it.nombre }, estado.seccionesOcupadasEnServidor
+                        )
                         Button(
                             onClick = { confirmarSeccion = siguiente },
                             enabled = !estado.cargando && !estado.guardando && siguiente != null,

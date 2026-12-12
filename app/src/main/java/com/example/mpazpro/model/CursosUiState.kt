@@ -22,6 +22,7 @@ data class CursosUiState(
     val remotosSinVincular: List<com.example.mpazpro.data.remote.CursoDocenteRemoto> = emptyList(),
     val localesVinculados: Set<Long> = emptySet(),
     val operacionesPendientes: Int = 0,
+    val seccionesOcupadasEnServidor: Set<Char> = emptySet(),
     val seccionesPendientesDeAsociar: Set<Char> = emptySet(),
     val requiereRevisionGlobal: Boolean = false,
     val actualizandoManual: Boolean = false,

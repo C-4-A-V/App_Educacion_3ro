@@ -1,6 +1,7 @@
 package com.example.mpazpro.data.remote
 
 import com.example.mpazpro.BuildConfig
+import java.util.concurrent.TimeUnit
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
@@ -56,6 +57,10 @@ class ClienteDocenteAutenticado(baseUrl: String) {
         }
     }
     private val http = OkHttpClient.Builder().cookieJar(cookies)
+        .apply {
+            // The HTTPS backend can take over a minute to start after idle time.
+            if (url.isHttps) readTimeout(180, TimeUnit.SECONDS)
+        }
         .retryOnConnectionFailure(false)
         .addInterceptor { cadena ->
             val respuesta = cadena.proceed(cadena.request())

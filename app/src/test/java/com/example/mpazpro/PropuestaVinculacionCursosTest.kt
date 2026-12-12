@@ -30,6 +30,12 @@ class PropuestaVinculacionCursosTest {
         assertNull(PropuestaVinculacionCursos.siguiente(listOf("Otro curso")))
     }
 
+    @Test fun descartaSeccionesRechazadasPorElServidor() {
+        assertEquals('B', PropuestaVinculacionCursos.siguiente(emptyList(), setOf('A')))
+        assertEquals('C', PropuestaVinculacionCursos.siguiente(listOf("3A"), setOf('A', 'B')))
+        assertNull(PropuestaVinculacionCursos.siguiente(emptyList(), ('A'..'Z').toSet()))
+    }
+
     @Test fun proponeSoloCoincidenciasUnicas() {
         val locales = listOf(CursoParaVincular(1, "3 A"), CursoParaVincular(2, "3.º B"), CursoParaVincular(3, "3 B"))
         val remoto = listOf(CursoParaVincular(10, "3° A"), CursoParaVincular(11, "3° B"))
