@@ -265,7 +265,11 @@ fun AppNavigation(
                         launchSingleTop = true
                     }
                 },
-                onIngresarAula = if (com.example.mpazpro.BuildConfig.AULA_EN_LINEA && !esDepuracion) {
+                onIngresarAula = if (
+                    com.example.mpazpro.BuildConfig.AULA_EN_LINEA &&
+                    !esDepuracion &&
+                    com.example.mpazpro.BuildConfig.SUPABASE_URL.isBlank()
+                ) {
                     { navController.navigate(Screen.AulaEnLinea.route) { launchSingleTop = true } }
                 } else null
             )
