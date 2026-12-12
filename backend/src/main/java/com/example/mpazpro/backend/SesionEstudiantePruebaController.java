@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Prototipo local. La limitación en memoria no sirve para producción distribuida. */
-@Profile("sesion-prueba")
+@Profile("sesion-prueba & !supabase")
 @RestController
 @RequestMapping("/api/sesion-estudiante-prueba")
 class SesionEstudiantePruebaController {

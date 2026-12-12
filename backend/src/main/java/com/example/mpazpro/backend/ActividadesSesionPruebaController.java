@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Consulta aislada para probar la autorización por curso; no habilitar para producción. */
-@Profile("sesion-prueba")
+@Profile("sesion-prueba & !supabase")
 @RestController
 @RequestMapping("/api/sesion-estudiante-prueba/actividades")
 class ActividadesSesionPruebaController {

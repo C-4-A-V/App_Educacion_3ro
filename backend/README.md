@@ -107,3 +107,7 @@ Para ejecutar la prueba de la API con datos ficticios en una base independiente 
 ```
 
 El backend usa sus propios archivos de configuración Gradle, aunque por ahora comparte el wrapper del proyecto Android. La API de actividades completas permanece deshabilitada por defecto: su perfil experimental no debe usarse con datos reales.
+
+## PostgreSQL de Supabase
+
+Consulta [Ejecutar MPAZ PRO con Supabase](docs/supabase.md) para configurar y verificar el perfil de la entrega.
