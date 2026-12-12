@@ -47,6 +47,27 @@ fun EstudiantesScreen(
     var seleccionados by remember(cursoId, docenteId) { mutableStateOf<Set<Long>>(emptySet()) }
     var confirmarRetiro by remember(cursoId, docenteId) { mutableStateOf(false) }
     var verRetirados by remember(cursoId, docenteId) { mutableStateOf(false) }
+    var estudianteServidor by remember(cursoId, docenteId) { mutableStateOf<Long?>(null) }
+    var pinServidor by remember(cursoId, docenteId) { mutableStateOf("") }
+
+    estudianteServidor?.let { id ->
+        AlertDialog(
+            onDismissRequest = { if (!estado.guardando) { estudianteServidor = null; pinServidor = "" } },
+            title = { Text("Habilitar en servidor de prueba") },
+            text = {
+                Column {
+                    Text("Ingresa el PIN local del estudiante para habilitar su acceso remoto de prueba.")
+                    OutlinedTextField(value = pinServidor, onValueChange = { pinServidor = it.filter(Char::isDigit).take(4) },
+                        label = { Text("PIN de 4 números") }, singleLine = true, enabled = !estado.guardando,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
+                }
+            },
+            confirmButton = { TextButton(enabled = !estado.guardando && pinServidor.length == 4,
+                onClick = { estudiantesViewModel.registrarEnServidor(id, pinServidor) { estudianteServidor = null; pinServidor = "" } }) { Text("Habilitar") } },
+            dismissButton = { TextButton(enabled = !estado.guardando, onClick = { estudianteServidor = null; pinServidor = "" }) { Text("Cancelar") } }
+        )
+    }
 
     if (confirmarRetiro) {
         AlertDialog(
@@ -332,6 +353,11 @@ fun EstudiantesScreen(
                     if (!editandoLista) {
                         TextButton(onClick = { estudiantesViewModel.editarAcceso(estudiante.id) }) {
                             Text(if (estudiante.rut == null) "Configurar RUT y PIN" else "Cambiar RUT o PIN")
+                        }
+                        if (com.example.mpazpro.BuildConfig.DEBUG && estudiante.rut != null) {
+                            TextButton(onClick = { estudianteServidor = estudiante.id; pinServidor = "" }, enabled = !estado.guardando) {
+                                Text("Habilitar en servidor de prueba")
+                            }
                         }
                     }
                 }

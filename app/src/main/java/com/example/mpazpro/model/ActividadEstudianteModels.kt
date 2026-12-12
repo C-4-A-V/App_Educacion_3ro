@@ -32,6 +32,7 @@ data class ActividadesEstudianteUiState(
     val cargandoCompartidas: Boolean = false,
     val errorCompartidas: Boolean = false,
     val progreso: ProgresoEstudiante = ProgresoEstudiante(),
+    val progresoCompartido: ProgresoEstudiante? = null,
     val cargando: Boolean = true,
     val mensaje: String? = null
 )

@@ -33,6 +33,24 @@ class DocenteRemotoRepositoryTest {
         } finally { servidor.shutdown() }
     }
 
+    @Test fun retiroSinCuerpoConfirmaRespuesta204() = runBlocking {
+        val servidor = MockWebServer()
+        servidor.start()
+        try {
+            val url = servidor.url("/").newBuilder().host("127.0.0.1").build().toString()
+            val repo = DocenteRemotoRepository(ClienteDocenteAutenticado(url))
+            servidor.enqueue(MockResponse().addHeader("Set-Cookie", "JSESSIONID=uno; Path=/")
+                .setHeader("Content-Type", "application/json").setBody("{\"id\":1,\"correo\":\"a@ejemplo.cl\"}"))
+            repo.entrar("a@ejemplo.cl", "clave-segura")
+            servidor.takeRequest()
+            servidor.enqueue(MockResponse().setResponseCode(204))
+            repo.retirar(12, listOf(java.util.UUID.randomUUID().toString()))
+            val solicitud = servidor.takeRequest()
+            assertEquals("/api/docentes/cursos/12/publicaciones/retirar", solicitud.path)
+            assertEquals("JSESSIONID=uno", solicitud.getHeader("Cookie"))
+        } finally { servidor.shutdown() }
+    }
+
     @Test fun cookiesExpiracionYCambioDeCuenta() = runBlocking {
         val servidor = MockWebServer()
         servidor.start()

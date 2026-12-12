@@ -32,6 +32,12 @@ Las operaciones de curso usan la identidad de la sesión. **La sección sigue si
 
 Las contraseñas docentes se derivan con PBKDF2-HMAC-SHA256 y salt aleatorio. El límite de intentos es local al proceso y la sesión usa memoria del servidor: antes de exponerlo hay que completar HTTPS, cookies seguras y protección adecuada para despliegue. Los resultados de la API docente son agregados; la integración autenticada de publicaciones y del informe detallado en Android sigue pendiente.
 
+## Aula autenticada de desarrollo
+
+Para el flujo de estudiante, activa conjuntamente los perfiles `aula-autenticada,sesion-prueba`. El docente autenticado puede dar de alta una identidad con `POST /api/docentes/cursos/{cursoId}/estudiantes`, enviando `rut` con guion y `pin` de cuatro dígitos. Solo se admiten cursos asignados al docente; un RUT existente produce 409 y no modifica su cuenta. El estudiante inicia sesión en `/api/sesion-estudiante-prueba/login` y la respuesta incluye el `cursoId` asociado. Estas rutas de estudiante son locales y experimentales; no se deben exponer a Internet.
+
+La carga opcional de una cuenta docente de demostración requiere el perfil adicional `desarrollo-demo` y las variables de entorno `MPAZ_DEMO_CORREO` y `MPAZ_DEMO_CLAVE`. Sin ellas no crea cuentas. Deshabilitar el perfil no elimina datos existentes.
+
 ## Requisitos
 
 - JDK 25 (por ejemplo, el que viene con Android Studio).

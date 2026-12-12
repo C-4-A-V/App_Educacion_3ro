@@ -15,6 +15,9 @@ interface CursoAutenticadoDao {
     @Query("SELECT cursoLocalId FROM vinculos_curso_autenticado WHERE catalogoId = :catalogo AND docenteServidorId = :docente")
     suspend fun localesVinculados(catalogo: String, docente: Long): List<Long>
 
+    @Query("SELECT * FROM vinculos_curso_autenticado WHERE catalogoId = :catalogo AND docenteServidorId = :docente")
+    suspend fun vinculosPorDocente(catalogo: String, docente: Long): List<VinculoCursoAutenticadoEntity>
+
     @Query("SELECT * FROM vinculos_curso_autenticado WHERE cursoLocalId = :curso")
     suspend fun buscarPorLocal(curso: Long): VinculoCursoAutenticadoEntity?
 

@@ -73,13 +73,15 @@ class ActividadesDocenteViewModel(
         }
     }
 
+    private fun puedePublicar(): Boolean = esDepuracion || com.example.mpazpro.data.repository.SesionDocenteRemota.repository.sesion.value != null
+
     fun actualizarServidorAutomaticamente() {
         if (consultaServidorJob?.isActive != true) actualizarServidor()
     }
 
     fun actualizarServidor() {
         val actual = contexto ?: return
-        if (!esDepuracion || !_uiState.value.cursoVinculado) return
+        if (!puedePublicar() || !_uiState.value.cursoVinculado) return
         consultaServidorJob?.cancel()
         _uiState.update { it.copy(consultandoServidor = true, errorServidor = false) }
         consultaServidorJob = viewModelScope.launch {
@@ -102,7 +104,7 @@ class ActividadesDocenteViewModel(
     fun compartirEnOtroCurso(ids: Set<Long>, destinoId: Long, alTerminar: () -> Unit) {
         val actual = contexto ?: return
         val estado = _uiState.value
-        if (!esDepuracion || ids.isEmpty() || estado.retirando || estado.enviandoOtroCurso ||
+        if (!puedePublicar() || ids.isEmpty() || estado.retirando || estado.enviandoOtroCurso ||
             estado.publicandoId != null || estado.preparandoBanco || estado.compartiendoPendientes ||
             !estado.actividades.map { it.id }.containsAll(ids) ||
             estado.cursosDestino.none { it.id == destinoId && it.vinculado }) return
@@ -137,8 +139,8 @@ class ActividadesDocenteViewModel(
         if (ids.isEmpty() || estado.retirando || estado.enviandoOtroCurso || estado.publicandoId != null ||
             estado.preparandoBanco || estado.compartiendoPendientes ||
             !estado.actividades.map { it.id }.containsAll(ids)) return
-        if (!esDepuracion && ids.any { estado.publicaciones[it] != EstadoPublicacionDocente.SOLO_LOCAL }) {
-            _uiState.update { it.copy(avisoPublicacion = "La retirada de preguntas compartidas requiere la versión de prueba.") }
+        if (!puedePublicar() && ids.any { estado.publicaciones[it] != EstadoPublicacionDocente.SOLO_LOCAL }) {
+            _uiState.update { it.copy(avisoPublicacion = "La retirada de preguntas compartidas requiere inicio de sesión o versión de prueba.") }
             return
         }
         _uiState.update { it.copy(retirando = true, avisoPublicacion = null) }
@@ -186,7 +188,7 @@ class ActividadesDocenteViewModel(
     fun compartirSeleccionActual(ids: Set<Long>, alTerminar: () -> Unit) {
         val actual = contexto ?: return
         val estado = _uiState.value
-        if (!esDepuracion || !estado.cursoVinculado || ids.isEmpty() ||
+        if (!puedePublicar() || !estado.cursoVinculado || ids.isEmpty() ||
             estado.publicandoId != null || estado.preparandoBanco || estado.compartiendoPendientes ||
             estado.retirando || estado.enviandoOtroCurso ||
             !estado.actividades.map { it.id }.containsAll(ids) ||
@@ -218,7 +220,7 @@ class ActividadesDocenteViewModel(
     fun compartir(actividadId: Long) {
         val (cursoId, asignaturaId, docenteId) = contexto ?: return
         val estado = _uiState.value
-        if (!esDepuracion || !estado.cursoVinculado || estado.publicandoId != null || estado.preparandoBanco || estado.compartiendoPendientes || estado.retirando || estado.enviandoOtroCurso ||
+        if (!puedePublicar() || !estado.cursoVinculado || estado.publicandoId != null || estado.preparandoBanco || estado.compartiendoPendientes || estado.retirando || estado.enviandoOtroCurso ||
             estado.actividades.none { it.id == actividadId && it.cursoId == cursoId && it.asignaturaId == asignaturaId } ||
             estado.publicaciones[actividadId] == EstadoPublicacionDocente.COMPARTIDA ||
             estado.publicaciones[actividadId] == EstadoPublicacionDocente.OTRO_VINCULO) return
@@ -244,7 +246,7 @@ class ActividadesDocenteViewModel(
     fun compartirPendientes() {
         val actual = contexto ?: return
         val estado = _uiState.value
-        if (!esDepuracion || !estado.cursoVinculado || estado.publicandoId != null ||
+        if (!puedePublicar() || !estado.cursoVinculado || estado.publicandoId != null ||
             estado.preparandoBanco || estado.compartiendoPendientes || estado.retirando || estado.enviandoOtroCurso) return
         val ids = estado.actividades.map { it.id }.filter { estado.publicaciones[it] == EstadoPublicacionDocente.PENDIENTE }
         if (ids.isEmpty()) return
@@ -273,7 +275,7 @@ class ActividadesDocenteViewModel(
 
     fun prepararBanco() {
         val (cursoId, asignaturaId, docenteId) = contexto ?: return
-        if (!esDepuracion || !_uiState.value.cursoVinculado || _uiState.value.publicandoId != null || _uiState.value.preparandoBanco || _uiState.value.compartiendoPendientes || _uiState.value.retirando || _uiState.value.enviandoOtroCurso) return
+        if (!puedePublicar() || !_uiState.value.cursoVinculado || _uiState.value.publicandoId != null || _uiState.value.preparandoBanco || _uiState.value.compartiendoPendientes || _uiState.value.retirando || _uiState.value.enviandoOtroCurso) return
         _uiState.update { it.copy(preparandoBanco = true, avisoPublicacion = null) }
         viewModelScope.launch {
             try {
@@ -308,7 +310,7 @@ class ActividadesDocenteViewModel(
         observacionJob?.cancel()
         consultaServidorJob?.cancel()
         contexto = nuevoContexto
-        _uiState.value = ActividadesDocenteUiState(publicacionDisponible = esDepuracion)
+        _uiState.value = ActividadesDocenteUiState(publicacionDisponible = puedePublicar())
 
         observacionJob = viewModelScope.launch {
             try {

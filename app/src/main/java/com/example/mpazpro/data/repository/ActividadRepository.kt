@@ -129,9 +129,12 @@ class ActividadRepository(
             check(vinculo.catalogoId == publicacion.catalogoId && vinculo.cursoServidorId == publicacion.cursoServidorId)
             val identidad = catalogoApi.identidadCatalogo()
             check(identidad.persistente && identidad.identificador == publicacion.catalogoId)
-            val estado = estadoApi.estadoClave(
-                publicacion.catalogoId, publicacion.clavePublicacion
-            )
+            val remoto = SesionDocenteRemota.repository
+            val estado = if (remoto.sesion.value != null) {
+                remoto.estadoPublicacion(publicacion.cursoServidorId, publicacion.clavePublicacion)
+            } else {
+                estadoApi.estadoClave(publicacion.catalogoId, publicacion.clavePublicacion)
+            }
             check(!estado.publicada && !estado.retirada) { "La pregunta ya fue compartida o retirada" }
         }
         database.withTransaction {

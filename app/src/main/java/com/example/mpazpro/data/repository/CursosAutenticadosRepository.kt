@@ -5,6 +5,7 @@ import com.example.mpazpro.data.local.CreacionCursoPendienteEntity
 import com.example.mpazpro.data.local.CursoEntity
 import com.example.mpazpro.data.local.MpazDatabase
 import com.example.mpazpro.data.local.VinculoCursoAutenticadoEntity
+import com.example.mpazpro.data.local.VinculoCursoEntity
 import com.example.mpazpro.data.remote.ActividadesServidorApi
 import com.example.mpazpro.data.remote.CursoDocenteRemoto
 import com.example.mpazpro.data.remote.PerfilDocenteRemoto
@@ -70,6 +71,10 @@ class CursosAutenticadosRepository(
         }
     }
 
+    private suspend fun registrarVinculoEfectivo(cursoLocalId: Long, catalogoId: String, cursoServidorId: Long) {
+        base.vinculoCursoDao().insertar(VinculoCursoEntity(cursoLocalId, catalogoId, cursoServidorId))
+    }
+
     suspend fun actualizar(docenteLocalId: Long): ResultadoSincronizacionCursos = mutex.withLock {
         val cuenta = cuenta(docenteLocalId)
         actualizarCuenta(cuenta)
@@ -86,7 +91,11 @@ class CursosAutenticadosRepository(
             var incorporados = 0
             for (curso in cursos) {
                 check(curso.id > 0 && curso.nombre.isNotBlank())
-                if (dao.buscarVinculo(cuenta.catalogo, cuenta.perfil.id, curso.id) != null) continue
+                val existente = dao.buscarVinculo(cuenta.catalogo, cuenta.perfil.id, curso.id)
+                if (existente != null) {
+                    registrarVinculoEfectivo(existente.cursoLocalId, existente.catalogoId, existente.cursoServidorId)
+                    continue
+                }
                 // Ante un envío incierto solo la respuesta idempotente identifica el curso creado.
                 if (pendientes.isNotEmpty()) {
                     sinVinculo.add(curso)
@@ -105,7 +114,11 @@ class CursosAutenticadosRepository(
                     continue
                 }
                 dao.insertarVinculo(VinculoCursoAutenticadoEntity(cuenta.catalogo, cuenta.perfil.id, curso.id, id))
+                registrarVinculoEfectivo(id, cuenta.catalogo, curso.id)
                 incorporados++
+            }
+            for (va in dao.vinculosPorDocente(cuenta.catalogo, cuenta.perfil.id)) {
+                registrarVinculoEfectivo(va.cursoLocalId, va.catalogoId, va.cursoServidorId)
             }
             ResultadoSincronizacionCursos(incorporados, sinVinculo, pendientes.size)
         }
@@ -170,6 +183,7 @@ class CursosAutenticadosRepository(
             val vinculado = dao.buscarVinculo(cuenta.catalogo, cuenta.perfil.id, curso.id)
             val id = if (vinculado != null) {
                 check(cursoAnterior == null || vinculado.cursoLocalId == cursoAnterior)
+                registrarVinculoEfectivo(vinculado.cursoLocalId, vinculado.catalogoId, vinculado.cursoServidorId)
                 vinculado.cursoLocalId
             } else {
                 val local = if (cursoAnterior != null) {
@@ -183,6 +197,7 @@ class CursosAutenticadosRepository(
                 }
                 check(dao.buscarPorLocal(local) == null) { "El curso ya está asociado" }
                 dao.insertarVinculo(VinculoCursoAutenticadoEntity(cuenta.catalogo, cuenta.perfil.id, curso.id, local))
+                registrarVinculoEfectivo(local, cuenta.catalogo, curso.id)
                 local
             }
             dao.eliminarPendiente(pendiente.clave)
@@ -221,6 +236,7 @@ class CursosAutenticadosRepository(
             check(dao.buscarPorLocal(cursoLocalId) == null)
             check(dao.buscarVinculo(cuenta.catalogo, cuenta.perfil.id, curso.id) == null)
             dao.insertarVinculo(VinculoCursoAutenticadoEntity(cuenta.catalogo, cuenta.perfil.id, curso.id, cursoLocalId))
+            registrarVinculoEfectivo(cursoLocalId, cuenta.catalogo, curso.id)
             dao.eliminarPendiente(pendiente.clave)
             cursoLocalId
         }
@@ -240,6 +256,7 @@ class CursosAutenticadosRepository(
             check(local == null && servidor == null) { "El curso ya está asociado" }
             check(dao.pendientes(cuenta.catalogo, cuenta.perfil.id).isEmpty()) { "Resuelve primero la creación pendiente" }
             dao.insertarVinculo(VinculoCursoAutenticadoEntity(cuenta.catalogo, cuenta.perfil.id, cursoServidorId, cursoLocalId))
+            registrarVinculoEfectivo(cursoLocalId, cuenta.catalogo, cursoServidorId)
         }
     }
 }

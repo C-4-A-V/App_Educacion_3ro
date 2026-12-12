@@ -10,6 +10,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.first
 
 private val Context.preferenciasAula by preferencesDataStore(name = "aula_estudiante")
+private val Context.preferenciasAulaAutenticada by preferencesDataStore(name = "aula_estudiante_autenticada")
 
 data class IntentoAulaPendiente(val numero: Int, val respuestaElegida: Int)
 data class RevisionAulaAnterior(val tokenAnterior: String?, val actividadesPendientes: List<Long>)
@@ -17,6 +18,10 @@ data class RevisionAulaAnterior(val tokenAnterior: String?, val actividadesPendi
 /** Identificadores aleatorios y reintentos locales; nunca almacena RUT ni PIN. */
 class PreferenciasAulaEstudiante internal constructor(private val store: DataStore<Preferences>) {
     constructor(context: Context) : this(context.applicationContext.preferenciasAula)
+
+    companion object {
+        fun autenticada(context: Context) = PreferenciasAulaEstudiante(context.applicationContext.preferenciasAulaAutenticada)
+    }
 
     private fun prefijo(estudianteId: Long, catalogoId: String): String {
         require(estudianteId > 0)

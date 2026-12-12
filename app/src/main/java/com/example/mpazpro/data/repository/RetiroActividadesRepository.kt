@@ -11,7 +11,8 @@ import com.example.mpazpro.data.remote.SolicitudRetiro
 class RetiroActividadesRepository(
     private val database: MpazDatabase,
     private val catalogo: ActividadesServidorApi,
-    private val retiro: RetiroPublicacionesApi
+    private val retiro: RetiroPublicacionesApi,
+    private val remoto: DocenteRemotoRepository = SesionDocenteRemota.repository
 ) {
     suspend fun retirar(cursoId: Long, asignaturaId: String, docenteId: Long, ids: List<Long>) {
         require(ids.isNotEmpty() && ids.size <= 200 && ids.distinct().size == ids.size)
@@ -29,7 +30,11 @@ class RetiroActividadesRepository(
             check(claves.all { it.catalogoId == vinculo.catalogoId && it.cursoServidorId == vinculo.cursoServidorId })
             val identidad = catalogo.identidadCatalogo()
             check(identidad.persistente && identidad.identificador == vinculo.catalogoId)
-            retiro.retirar(vinculo.catalogoId, SolicitudRetiro(vinculo.cursoServidorId, claves.map { it.clavePublicacion }))
+            if (remoto.sesion.value != null) {
+                remoto.retirar(vinculo.cursoServidorId, claves.map { it.clavePublicacion })
+            } else {
+                retiro.retirar(vinculo.catalogoId, SolicitudRetiro(vinculo.cursoServidorId, claves.map { it.clavePublicacion }))
+            }
         }
         database.withTransaction {
             requireNotNull(database.cursoDao().buscarPorIdYDocente(cursoId, docenteId))

@@ -57,6 +57,12 @@ fun LoginDocenteScreen(
     var correoAnterior by rememberSaveable { mutableStateOf("") }
     var claveAnterior by androidx.compose.runtime.remember { mutableStateOf("") }
 
+    LaunchedEffect(estado.recuperacionNecesaria) {
+        if (estado.recuperacionNecesaria && correoAnterior.isBlank()) {
+            correoAnterior = estado.correo
+        }
+    }
+
     if (estado.recuperacionNecesaria) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { if (!estado.cargando) loginViewModel.cerrarSesionRemota() },

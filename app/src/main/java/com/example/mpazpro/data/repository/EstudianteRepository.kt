@@ -39,7 +39,7 @@ class EstudianteRepository(
     }
 
     fun observarProgreso(estudianteId: Long) =
-        actividadDao.observarProgresoEstudiante(estudianteId)
+        actividadDao.observarProgresoEstudiante(estudianteId, soloVisibles = true)
 
     suspend fun registrar(
         cursoId: Long,

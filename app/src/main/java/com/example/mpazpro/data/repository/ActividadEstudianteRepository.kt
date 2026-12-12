@@ -28,7 +28,8 @@ class ActividadEstudianteRepository(
         asignaturaId: String
     ) = actividades.observarProgresoAsignatura(
         estudianteId = estudianteId,
-        asignaturaId = asignaturaId
+        asignaturaId = asignaturaId,
+        soloVisibles = soloVisibles
     )
 
     suspend fun obtenerActividad(

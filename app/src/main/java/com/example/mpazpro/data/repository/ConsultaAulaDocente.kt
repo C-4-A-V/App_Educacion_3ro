@@ -18,7 +18,9 @@ class ConsultaAulaDocente(
         val vinculo = database.vinculoCursoDao().buscar(cursoId) ?: return null
         val identidad = catalogo.identidadCatalogo()
         check(identidad.persistente && identidad.identificador == vinculo.catalogoId) { "Catálogo diferente" }
-        val lista = aula.listar(vinculo.catalogoId, vinculo.cursoServidorId, asignaturaId)
+        val remoto = SesionDocenteRemota.repository
+        val lista = if (remoto.sesion.value != null) remoto.actividades(vinculo.cursoServidorId, asignaturaId)
+            else aula.listar(vinculo.catalogoId, vinculo.cursoServidorId, asignaturaId)
         check(lista.map { it.id }.distinct().size == lista.size &&
             lista.all { it.id > 0 && it.asignaturaId == asignaturaId && it.titulo.isNotBlank() &&
                 it.pregunta.isNotBlank() && it.instrucciones.isNotBlank() && it.maxIntentos in listOf(1, 3) &&

@@ -202,26 +202,48 @@ interface ActividadDao {
         soloVisibles: Boolean = false
     ): ActividadEntity?
 
+    // El total y los resultados deben pertenecer al mismo curso. Se conserva
+    // el historial, contando una sola vez el último intento de cada actividad.
     @Query(
         """
-        SELECT
-            (SELECT COUNT(*) FROM actividades a INNER JOIN estudiantes e ON e.cursoId = a.cursoId WHERE e.id = :estudianteId) AS total,
-            (SELECT COUNT(*) FROM intentos_actividad WHERE estudianteId = :estudianteId AND finalizada = 1) AS completadas,
-            (SELECT COUNT(*) FROM intentos_actividad WHERE estudianteId = :estudianteId AND finalizada = 1 AND correcta = 1) AS correctas
+        SELECT COUNT(a.id) AS total,
+            COALESCE(SUM(CASE WHEN i.finalizada = 1 THEN 1 ELSE 0 END), 0) AS completadas,
+            COALESCE(SUM(CASE WHEN i.finalizada = 1 AND i.correcta = 1 THEN 1 ELSE 0 END), 0) AS correctas
+        FROM estudiantes e
+        INNER JOIN actividades a ON a.cursoId = e.cursoId
+        LEFT JOIN intentos_actividad i
+            ON i.actividadId = a.id AND i.estudianteId = e.id
+            AND i.numero = (SELECT MAX(ultimo.numero) FROM intentos_actividad ultimo
+                WHERE ultimo.estudianteId = e.id AND ultimo.actividadId = a.id)
+        WHERE e.id = :estudianteId
+          AND (:soloVisibles = 0 OR (a.visibleEnDispositivo = 1 AND
+              NOT EXISTS (SELECT 1 FROM actividades_retiradas r WHERE r.actividadId = a.id)))
         """
     )
-    fun observarProgresoEstudiante(estudianteId: Long): Flow<ProgresoEstudiante>
+    fun observarProgresoEstudiante(
+        estudianteId: Long,
+        soloVisibles: Boolean = false
+    ): Flow<ProgresoEstudiante>
 
     @Query(
         """
-        SELECT
-            (SELECT COUNT(*) FROM actividades a INNER JOIN estudiantes e ON e.cursoId = a.cursoId WHERE e.id = :estudianteId AND a.asignaturaId = :asignaturaId) AS total,
-            (SELECT COUNT(*) FROM intentos_actividad i INNER JOIN actividades a ON a.id = i.actividadId WHERE i.estudianteId = :estudianteId AND a.asignaturaId = :asignaturaId AND i.finalizada = 1) AS completadas,
-            (SELECT COUNT(*) FROM intentos_actividad i INNER JOIN actividades a ON a.id = i.actividadId WHERE i.estudianteId = :estudianteId AND a.asignaturaId = :asignaturaId AND i.finalizada = 1 AND i.correcta = 1) AS correctas
+        SELECT COUNT(a.id) AS total,
+            COALESCE(SUM(CASE WHEN i.finalizada = 1 THEN 1 ELSE 0 END), 0) AS completadas,
+            COALESCE(SUM(CASE WHEN i.finalizada = 1 AND i.correcta = 1 THEN 1 ELSE 0 END), 0) AS correctas
+        FROM estudiantes e
+        INNER JOIN actividades a ON a.cursoId = e.cursoId
+        LEFT JOIN intentos_actividad i
+            ON i.actividadId = a.id AND i.estudianteId = e.id
+            AND i.numero = (SELECT MAX(ultimo.numero) FROM intentos_actividad ultimo
+                WHERE ultimo.estudianteId = e.id AND ultimo.actividadId = a.id)
+        WHERE e.id = :estudianteId AND a.asignaturaId = :asignaturaId
+          AND (:soloVisibles = 0 OR (a.visibleEnDispositivo = 1 AND
+              NOT EXISTS (SELECT 1 FROM actividades_retiradas r WHERE r.actividadId = a.id)))
         """
     )
     fun observarProgresoAsignatura(
         estudianteId: Long,
-        asignaturaId: String
+        asignaturaId: String,
+        soloVisibles: Boolean = false
     ): Flow<ProgresoEstudiante>
 }

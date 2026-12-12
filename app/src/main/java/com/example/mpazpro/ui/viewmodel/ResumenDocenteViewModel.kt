@@ -52,7 +52,7 @@ class ResumenDocenteViewModel(
             try {
                 combine(
                     db.cursoDao().observarPorDocente(docenteId),
-                    db.estudianteDao().observarAvancesDocente(docenteId),
+                    db.estudianteDao().observarAvancesDocente(docenteId, soloVisibles = true),
                     db.intentoActividadDao().observarDetalleDocente(docenteId),
                     db.actividadDao().observarTodasDocente(docenteId)
                 ) { cursos, filas, resultados, actividades ->

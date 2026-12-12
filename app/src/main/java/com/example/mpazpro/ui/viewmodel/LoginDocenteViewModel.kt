@@ -43,25 +43,26 @@ class LoginDocenteViewModel(
         }
         _uiState.update { it.copy(cargando = true, mensaje = null) }
         ingresoJob = viewModelScope.launch {
+            var credencialesValidadas = false
             try {
                 val remoto = com.example.mpazpro.data.repository.SesionDocenteRemota.repository
                 remoto.entrar(actual.correo, actual.clave)
+                credencialesValidadas = true
                 if (actual.recuperarAnterior) {
                     _uiState.update { it.copy(cargando = false, clave = "", recuperacionNecesaria = true) }
                     return@launch
                 }
                 val docente = com.example.mpazpro.data.repository.ResolverIdentidadDocente(
                     database, remoto, com.example.mpazpro.data.remote.ServicioActividadesServidor.api
-                ).resolver()
+                ).resolver(actual.clave)
                 _uiState.update { it.copy(cargando = false, clave = "", docente = docente) }
             } catch (e: CancellationException) { throw e }
             catch (_: com.example.mpazpro.data.repository.RecuperacionDocenteNecesaria) {
                 _uiState.update { it.copy(cargando = false, clave = "", recuperacionNecesaria = true) }
             }
-            catch (e: com.example.mpazpro.data.repository.SesionDocenteExpirada) {
-                _uiState.update { it.copy(cargando = false, clave = "", mensaje = "Correo o contraseña incorrectos.") }
-            } catch (_: Exception) {
-                _uiState.update { it.copy(cargando = false, clave = "", mensaje = "No pudimos conectar con el servidor.") }
+            catch (e: Exception) {
+                _uiState.update { it.copy(cargando = false, clave = "",
+                    mensaje = mensajeErrorIngresoDocente(e, credencialesValidadas)) }
             }
         }
     }
@@ -162,7 +163,7 @@ class LoginDocenteViewModel(
 
         ingresoJob = viewModelScope.launch {
             try {
-                DatosDemostracion.preparar(database)
+                if (com.example.mpazpro.BuildConfig.DEBUG) DatosDemostracion.preparar(database)
                 val docente = repository.autenticar(
                     correo = correoLimpio,
                     clave = claveLimpia

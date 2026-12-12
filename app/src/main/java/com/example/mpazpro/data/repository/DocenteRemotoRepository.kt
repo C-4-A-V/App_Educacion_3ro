@@ -73,6 +73,39 @@ class DocenteRemotoRepository(private val cliente: ClienteDocenteAutenticado) {
             }
         }
 
+    suspend fun registrarEstudiante(cursoId: Long, rut: String, pin: String) = mutex.withLock {
+        exigirSesion()
+        require(cursoId > 0 && rut.matches(Regex("[0-9]{7,8}-[0-9K]")) && pin.matches(Regex("[0-9]{4}")))
+        verificarSinCuerpo(cliente.api.registrarEstudiante(cursoId, RegistroEstudianteRemoto(rut, pin)))
+    }
+
+    suspend fun retirar(cursoId: Long, claves: List<String>) = mutex.withLock {
+        exigirSesion()
+        require(cursoId > 0 && claves.isNotEmpty())
+        verificarSinCuerpo(cliente.api.retirar(cursoId, claves))
+    }
+
+    private fun verificarSinCuerpo(respuesta: Response<Unit>) {
+        if (respuesta.code() == 401) {
+            cliente.limpiarSesion()
+            _sesion.value = null
+            throw SesionDocenteExpirada()
+        }
+        if (!respuesta.isSuccessful) throw OperacionDocenteRechazada(respuesta.code())
+    }
+
+    suspend fun estadoPublicacion(cursoId: Long, clave: String): EstadoClavePublicacion = mutex.withLock {
+        exigirSesion()
+        require(cursoId > 0 && UUID.fromString(clave).toString() == clave)
+        obtener(cliente.api.estadoPublicacion(cursoId, clave))
+    }
+
+    suspend fun actividades(cursoId: Long, asignaturaId: String): List<ActividadRemotaEstudiante> = mutex.withLock {
+        exigirSesion()
+        require(cursoId > 0)
+        obtener(cliente.api.actividades(cursoId, asignaturaId))
+    }
+
     suspend fun resultados(cursoId: Long, actividadId: Long): ResultadoAgregadoRemoto = mutex.withLock {
         exigirSesion()
         require(cursoId > 0 && actividadId > 0)

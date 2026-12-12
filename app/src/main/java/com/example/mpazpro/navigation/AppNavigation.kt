@@ -678,7 +678,7 @@ fun AppNavigation(
                     estudiante = estudiante,
                     progreso = estadoEstudiante.progreso,
                     mensaje = estadoEstudiante.mensaje,
-                    paraContinuar = estadoEstudiante.paraContinuar.takeUnless { esDepuracion },
+                    paraContinuar = estadoEstudiante.paraContinuar,
                     mensajesDocente = estadoEstudiante.mensajesDocente,
                     onLeerMensaje = accesoEstudianteViewModel::marcarMensajeLeido,
                     onAbrirPerfil = {
@@ -790,10 +790,8 @@ fun AppNavigation(
                         }
                     },
                     onAbrirActividadRemota = { actividadId ->
-                        if (esDepuracion) {
-                            navController.navigate(Screen.ResolverActividadRemota.crearRuta(actividadId)) {
-                                launchSingleTop = true
-                            }
+                        navController.navigate(Screen.ResolverActividadRemota.crearRuta(actividadId)) {
+                            launchSingleTop = true
                         }
                     }
                 )
@@ -833,7 +831,7 @@ fun AppNavigation(
         ) { entrada ->
             val estudiante = estadoEstudiante.seleccionado
             val actividadId = entrada.arguments?.getLong("actividadId") ?: -1L
-            if (!esDepuracion && estudiante != null && actividadId > 0) {
+            if (estudiante != null && actividadId > 0) {
                 ResolverActividadScreen(
                     actividadId = actividadId,
                     estudiante = estudiante,
