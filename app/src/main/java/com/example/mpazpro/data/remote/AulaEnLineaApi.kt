@@ -51,6 +51,10 @@ class ClienteAulaEnLinea(baseUrl: String) {
         .client(OkHttpClient.Builder().cookieJar(cookies)
             .readTimeout(180, TimeUnit.SECONDS)
             .retryOnConnectionFailure(false)
+            .addInterceptor { cadena ->
+                impedirSpringDuranteTransicion()
+                cadena.proceed(cadena.request())
+            }
             .build())
         .addConverterFactory(GsonConverterFactory.create())
         .build().create(AulaEnLineaApi::class.java)

@@ -16,3 +16,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Archivos generados al ensayar Supabase/PostgreSQL; no contienen código del proyecto.
+__pycache__/
+*.py[cod]
+/supabase/.temp/

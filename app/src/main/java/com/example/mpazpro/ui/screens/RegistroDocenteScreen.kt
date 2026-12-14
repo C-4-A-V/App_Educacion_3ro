@@ -42,8 +42,8 @@ fun RegistroDocenteScreen(
     var claveVisible by rememberSaveable { mutableStateOf(false) }
     var confirmacionVisible by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(estado.registrado) {
-        if (estado.registrado) {
+    LaunchedEffect(estado.registrado, estado.requiereConfirmacionCorreo) {
+        if (estado.registrado && !estado.requiereConfirmacionCorreo) {
             delay(750)
             onRegistroExitoso()
         }
@@ -171,7 +171,11 @@ fun RegistroDocenteScreen(
             )
         }
 
-        if (!estado.registrado) {
+        if (estado.requiereConfirmacionCorreo) {
+            Button(onClick = onRegistroExitoso, modifier = Modifier.fillMaxWidth()) {
+                Text("Volver a iniciar sesión")
+            }
+        } else if (!estado.registrado) {
             Button(
                 onClick = registroViewModel::registrarRemoto,
                 enabled = !estado.guardando,

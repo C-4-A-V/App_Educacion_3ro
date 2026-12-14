@@ -45,7 +45,7 @@ class EstudianteRepository(
         cursoId: Long,
         docenteId: Long,
         nombre: String,
-        fotoRuta: String,
+        fotoRuta: String?,
         rut: String,
         pin: String
     ): Long {

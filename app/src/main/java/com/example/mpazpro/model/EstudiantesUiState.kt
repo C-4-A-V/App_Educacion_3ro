@@ -7,6 +7,7 @@ data class EstudiantesUiState(
     val curso: CursoEntity? = null,
     val estudiantes: List<EstudianteEntity> = emptyList(),
     val retirados: List<EstudianteEntity> = emptyList(),
+    val altas: Map<Long, com.example.mpazpro.data.local.AltaEstudiantePendiente> = emptyMap(),
     val nombre: String = "",
     val rut: String = "",
     val pin: String = "",

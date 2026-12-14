@@ -76,10 +76,14 @@ class RegistroDocenteViewModel(
         _uiState.update { it.copy(guardando = true) }
         viewModelScope.launch {
             try {
-                com.example.mpazpro.data.repository.SesionDocenteRemota.repository.registrar(actual.correo, actual.clave)
+                com.example.mpazpro.data.repository.SesionDocenteRemota.repository.registrar(actual.correo, actual.clave, actual.nombre)
                 _uiState.update { it.copy(guardando = false, registrado = true, clave = "", confirmacion = "",
                     mensaje = "Cuenta creada en el servidor. Ahora inicia sesión.") }
             } catch (e: CancellationException) { throw e }
+            catch (_: com.example.mpazpro.data.remote.ConfirmacionCorreoNecesaria) {
+                _uiState.update { it.copy(guardando = false, registrado = true, requiereConfirmacionCorreo = true, clave = "", confirmacion = "",
+                    mensaje = "Revisa tu correo y confirma la cuenta antes de iniciar sesión.") }
+            }
             catch (e: com.example.mpazpro.data.repository.OperacionDocenteRechazada) {
                 _uiState.update { it.copy(guardando = false, clave = "", confirmacion = "",
                     mensaje = if (e.codigo == 409) "Este correo ya está registrado en el servidor." else "El servidor rechazó el registro.") }

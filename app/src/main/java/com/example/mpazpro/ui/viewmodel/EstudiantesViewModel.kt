@@ -4,6 +4,10 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
+import com.example.mpazpro.data.remote.SupabaseDirecto
+import com.example.mpazpro.data.repository.AltaEstudianteSupabaseRepository
+import com.example.mpazpro.data.repository.SesionDocenteRemota
 import com.example.mpazpro.data.local.MpazDatabase
 import com.example.mpazpro.data.media.FotoStorage
 import com.example.mpazpro.data.repository.EstudianteRepository
@@ -29,6 +33,8 @@ class EstudiantesViewModel(
         cursoDao = database.cursoDao(),
         actividadDao = database.actividadDao()
     )
+
+    private val altaSupabase by lazy { AltaEstudianteSupabaseRepository(database, SupabaseDirecto.docente, SesionDocenteRemota.repository) }
 
     private val fotoStorage = FotoStorage(application)
 
@@ -65,10 +71,11 @@ class EstudiantesViewModel(
 
                 combine(
                     repository.observarEstudiantes(cursoId, docenteId),
-                    repository.observarRetirados(cursoId, docenteId)
-                ) { estudiantes, retirados -> estudiantes to retirados }
-                    .collect { (estudiantes, retirados) ->
-                        _uiState.update { it.copy(estudiantes = estudiantes, retirados = retirados, cargando = false) }
+                    repository.observarRetirados(cursoId, docenteId),
+                    database.altaEstudiantePendienteDao().observarCurso(cursoId)
+                ) { estudiantes, retirados, altas -> Triple(estudiantes, retirados, altas) }
+                    .collect { (estudiantes, retirados, altas) ->
+                        _uiState.update { it.copy(estudiantes = estudiantes, retirados = retirados, altas = altas.associateBy { alta -> alta.estudianteId }, cargando = false) }
                     }
             } catch (cancelacion: CancellationException) {
                 throw cancelacion
@@ -142,6 +149,10 @@ class EstudiantesViewModel(
 
     fun editarAcceso(id: Long) {
         val estudiante = _uiState.value.estudiantes.find { it.id == id } ?: return
+        if (id in _uiState.value.altas) {
+            _uiState.update { it.copy(mensaje = "No se puede cambiar el acceso mientras exista un alta remota pendiente o confirmada.") }
+            return
+        }
         _uiState.update { it.copy(editandoAccesoId = id, rut = estudiante.rut.orEmpty(), pin = "", errorAcceso = null) }
     }
 
@@ -160,11 +171,14 @@ class EstudiantesViewModel(
         _uiState.update { it.copy(guardando = true) }
         viewModelScope.launch {
             try {
+                check(database.altaEstudiantePendienteDao().buscar(id) == null) {
+                    "El acceso ya tiene un alta remota"
+                }
                 repository.configurarAcceso(id, curso.id, docenteId, actual.rut, actual.pin)
                 _uiState.update { it.copy(guardando = false, editandoAccesoId = null, rut = "", pin = "", mensaje = "Acceso del estudiante actualizado.") }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) {
-                _uiState.update { it.copy(guardando = false, errorAcceso = "No se pudo guardar. Revisa que el RUT no esté registrado.") }
+                _uiState.update { it.copy(guardando = false, errorAcceso = "No se pudo guardar. Revisa el RUT; si existe un alta remota, no cambies el acceso desde aquí.") }
             }
         }
     }
@@ -173,7 +187,7 @@ class EstudiantesViewModel(
     fun registrarEnServidor(id: Long, pin: String, alTerminar: () -> Unit) {
         val contexto = contextoActual ?: return
         val estudiante = _uiState.value.estudiantes.find { it.id == id } ?: return
-        if (_uiState.value.guardando || !com.example.mpazpro.BuildConfig.DEBUG) return
+        if (_uiState.value.guardando || (!SupabaseDirecto.configurado && !com.example.mpazpro.BuildConfig.DEBUG)) return
         if (!RutValidator.pinValido(pin) || estudiante.rut == null || estudiante.pinHash == null ||
             estudiante.pinSalt == null || estudiante.pinIteraciones == null) {
             _uiState.update { it.copy(mensaje = "Configura primero el RUT y PIN del estudiante.") }
@@ -186,6 +200,15 @@ class EstudiantesViewModel(
                     com.example.mpazpro.security.PasswordHasher.verificar(pin, estudiante.pinHash, estudiante.pinSalt, estudiante.pinIteraciones)
                 }
                 check(coincide) { "PIN incorrecto" }
+                if (SupabaseDirecto.configurado) {
+                    altaSupabase.preparar(estudiante.id)
+                    altaSupabase.enviar(estudiante, contexto.second, pin)
+                    if (contextoActual == contexto) {
+                        _uiState.update { it.copy(mensaje = "Estudiante confirmado en Supabase.") }
+                        alTerminar()
+                    }
+                    return@launch
+                }
                 requireNotNull(database.cursoDao().buscarPorIdYDocente(contexto.first, contexto.second))
                 val vinculo = requireNotNull(database.vinculoCursoDao().buscar(contexto.first))
                 val identidad = com.example.mpazpro.data.remote.ServicioActividadesServidor.api.identidadCatalogo()
@@ -201,7 +224,7 @@ class EstudiantesViewModel(
                     "El RUT ya existe en el servidor. No se modificó su acceso."
                     else "No se pudo habilitar en el servidor; revisa sesión, curso y conexión.") }
             } catch (_: Exception) {
-                if (contextoActual == contexto) _uiState.update { it.copy(mensaje = "No se pudo habilitar. Revisa el PIN, la sesión, la vinculación y la conexión.") }
+                if (contextoActual == contexto) _uiState.update { it.copy(mensaje = if (SupabaseDirecto.configurado) "No se confirmó el envío. Sigue pendiente: revisa el PIN, la sesión, el curso y la conexión; reintenta con el mismo PIN." else "No se pudo habilitar. Revisa el PIN, la sesión, la vinculación y la conexión.") }
             } finally {
                 if (contextoActual == contexto) _uiState.update { it.copy(guardando = false) }
             }
@@ -275,11 +298,7 @@ class EstudiantesViewModel(
         _uiState.update {
             it.copy(
                 errorNombre = errorNombre,
-                errorFoto = if (foto == null) {
-                    "Toma o selecciona una fotografía"
-                } else {
-                    null
-                },
+                errorFoto = null,
                 mensaje = null
             )
         }
@@ -288,20 +307,24 @@ class EstudiantesViewModel(
             _uiState.update { it.copy(errorAcceso = "Ingresa un RUT válido y un PIN de 4 números.") }
             return
         }
-        if (errorNombre != null || foto == null) return
+        if (errorNombre != null) return
 
         _uiState.update { it.copy(guardando = true) }
 
         viewModelScope.launch {
             try {
-                repository.registrar(
-                    cursoId = curso.id,
-                    docenteId = docenteId,
-                    nombre = nombreLimpio,
-                    fotoRuta = foto,
-                    rut = actual.rut,
-                    pin = actual.pin
-                )
+                val estudianteId = database.withTransaction {
+                    val id = repository.registrar(
+                        cursoId = curso.id,
+                        docenteId = docenteId,
+                        nombre = nombreLimpio,
+                        fotoRuta = foto,
+                        rut = actual.rut,
+                        pin = actual.pin
+                    )
+                    if (SupabaseDirecto.configurado) altaSupabase.preparar(id)
+                    id
+                }
 
                 _uiState.update {
                     it.copy(
@@ -311,10 +334,22 @@ class EstudiantesViewModel(
                         errorAcceso = null,
                         fotoRuta = null,
                         errorFoto = null,
-                        guardando = false,
-                        mensaje = "Estudiante y fotografía guardados"
+                        mensaje = if (SupabaseDirecto.configurado) "Guardado localmente; envío pendiente." else "Estudiante guardado en este dispositivo."
                     )
                 }
+                if (SupabaseDirecto.configurado) {
+                    try {
+                        val estudiante = requireNotNull(database.estudianteDao().buscarPorRut(requireNotNull(RutValidator.normalizar(actual.rut))))
+                        check(estudiante.id == estudianteId)
+                        altaSupabase.enviar(estudiante, docenteId, actual.pin)
+                        _uiState.update { it.copy(mensaje = "Estudiante guardado localmente y confirmado en Supabase.") }
+                    } catch (cancelacion: CancellationException) {
+                        throw cancelacion
+                    } catch (_: Exception) {
+                        _uiState.update { it.copy(mensaje = "Estudiante guardado localmente. Envío pendiente: vuelve a intentarlo con el mismo PIN.") }
+                    }
+                }
+                _uiState.update { it.copy(guardando = false) }
             } catch (cancelacion: CancellationException) {
                 throw cancelacion
             } catch (_: Exception) {
