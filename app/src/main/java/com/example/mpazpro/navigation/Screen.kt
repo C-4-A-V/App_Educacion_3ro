@@ -3,6 +3,8 @@ package com.example.mpazpro.navigation
 sealed class Screen(val route: String) {
 
     data object Bienvenida : Screen("bienvenida")
+    data object VincularApoderados : Screen("vincular_apoderados")
+    data object AccesoApoderado : Screen("acceso_apoderado")
 
     data object AulaEnLinea : Screen("aula_en_linea")
 

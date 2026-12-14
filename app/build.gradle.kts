@@ -8,6 +8,10 @@ plugins {
 
 val servidorUrl = providers.gradleProperty("mpazServidorUrl")
     .orElse("https://mpaz-pro.onrender.com/").get()
+val claveSupabase = providers.gradleProperty("mpazSupabasePublishableKey").orElse("").get()
+require(claveSupabase.isEmpty() || claveSupabase.matches(Regex("sb_publishable_[A-Za-z0-9_-]+"))) {
+    "Usa solo la clave publicable de Supabase."
+}
 
 fun validarServidor(url: String, permitirLocal: Boolean = false): String {
     val uri = URI(url)
@@ -31,7 +35,9 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.4.1-reconstruccion"
+        buildConfigField("String", "MPAZ_SUPABASE_URL", "\"https://trtfxqsdisjnotkegvvz.supabase.co/\"")
+        buildConfigField("String", "MPAZ_SUPABASE_PUBLISHABLE_KEY", "\"$claveSupabase\"")
 
         val aulaEnLinea = providers.gradleProperty("mpazAulaEnLinea").orElse("true").get() == "true"
         buildConfigField("boolean", "AULA_EN_LINEA", aulaEnLinea.toString())
@@ -59,6 +65,7 @@ android {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".reconstruccion"
             val url = validarServidor(providers.gradleProperty("mpazServidorPruebasUrl").orElse(servidorUrl).get(), permitirLocal = true)
             buildConfigField("String", "URL_SERVIDOR", "\"$url\"")
         }

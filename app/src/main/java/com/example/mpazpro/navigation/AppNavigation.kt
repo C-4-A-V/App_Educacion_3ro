@@ -267,7 +267,21 @@ fun AppNavigation(
                 },
                 onIngresarAula = if (com.example.mpazpro.BuildConfig.AULA_EN_LINEA && !esDepuracion) {
                     { navController.navigate(Screen.AulaEnLinea.route) { launchSingleTop = true } }
-                } else null
+                } else null,
+                onVincularApoderados = { navController.navigate(Screen.VincularApoderados.route) },
+                onIngresarApoderado = { navController.navigate(Screen.AccesoApoderado.route) }
+            )
+        }
+
+        composable(Screen.VincularApoderados.route) {
+            com.example.mpazpro.ui.screens.VinculacionSupabaseScreen(
+                familiar = false, onVolver = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.AccesoApoderado.route) {
+            com.example.mpazpro.ui.screens.VinculacionSupabaseScreen(
+                familiar = true, onVolver = { navController.popBackStack() }
             )
         }
 

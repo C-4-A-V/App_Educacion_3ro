@@ -23,7 +23,9 @@ fun BienvenidaScreen(
     onIngresarDocente: () -> Unit,
     onIngresarEstudiante: () -> Unit,
     modifier: Modifier = Modifier,
-    onIngresarAula: (() -> Unit)? = null
+    onIngresarAula: (() -> Unit)? = null,
+    onVincularApoderados: (() -> Unit)? = null,
+    onIngresarApoderado: (() -> Unit)? = null
 ) {
     AventuraTheme {
         FondoAventura(modifier.fillMaxSize()) {
@@ -71,6 +73,12 @@ fun BienvenidaScreen(
                     texto = MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = onIngresarDocente
                 )
+                onVincularApoderados?.let {
+                    OutlinedButton(onClick = it, modifier = Modifier.fillMaxWidth()) { Text("Vincular apoderados") }
+                }
+                onIngresarApoderado?.let {
+                    OutlinedButton(onClick = it, modifier = Modifier.fillMaxWidth()) { Text("Ingresar como apoderado") }
+                }
                 onIngresarAula?.let {
                     OutlinedButton(onClick = it, modifier = Modifier.fillMaxWidth()) {
                         Text("Ingresar al aula en línea")

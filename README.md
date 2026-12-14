@@ -1,5 +1,7 @@
 # MPAZ PRO
 
+Esta rama contiene una [reconstrucción parcial del Piloto 1.4.1](docs/RECONSTRUCCION_PILOTO.md), con instrucciones de arranque y configuración de Supabase.
+
 Aplicación Android educativa para estudiantes de 3.º básico en Chile. Permite que docentes organicen cursos y actividades, y que estudiantes practiquen Lenguaje, Matemática, Ciencias Naturales e Historia con retroalimentación y seguimiento de progreso.
 
 Proyecto académico de **DSY1105: Desarrollo de Aplicaciones Móviles**, Duoc UC.
